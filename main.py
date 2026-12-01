@@ -1,0 +1,47 @@
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+import secrets
+
+app = FastAPI(title="Buna KENO API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+@app.get("/")
+async def home():
+    return {
+        "success": True,
+        "message": "Welcome to Buna KENO!"
+    }
+
+@app.get("/health")
+async def health():
+    return {"status": "online"}
+
+@app.get("/api/config")
+async def config():
+    return {
+        "game": "Buna KENO",
+        "min_bet": 5,
+        "max_selections": 10,
+        "draw_count": 20,
+        "number_range": [1, 80],
+        "selection_mode": "manual"
+    }
+
+@app.post("/api/draw")
+async def draw():
+    numbers = secrets.SystemRandom().sample(
+        range(1, 81), 20
+    )
+
+    return {
+        "success": True,
+        "drawn_numbers": sorted(numbers)
+    }
