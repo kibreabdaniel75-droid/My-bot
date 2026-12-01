@@ -1,6 +1,8 @@
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from pathlib import Path
 import secrets
 
 app = FastAPI(title="Buna KENO API")
@@ -15,10 +17,7 @@ app.add_middleware(
 
 @app.get("/")
 async def home():
-    return {
-        "success": True,
-        "message": "Welcome to Buna KENO!"
-    }
+    return FileResponse("keno.html")
 
 @app.get("/health")
 async def health():
