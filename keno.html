@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fast Buna Keno</title>
+<title>Buna KENO</title>
 
 <style>
 * {
@@ -30,6 +30,10 @@ body {
     display: flex;
     flex-direction: column;
     background: #0a0a0a;
+}
+
+.hidden {
+    display: none !important;
 }
 
 .game-screen {
@@ -246,6 +250,10 @@ body {
     box-shadow: 0 4px 0 #B8860B;
 }
 
+.main-bet-btn:disabled {
+    opacity: .5;
+}
+
 /* BOTTOM NAV */
 .bottom-nav {
     display: flex;
@@ -317,64 +325,233 @@ body {
     padding: 20px 5px;
 }
 
-/* BUNA KENO DRAWING ROOM */
-.round-results {
-    margin-top: 18px;
+/* =================================
+   FULL SCREEN BUNA KENO DRAWING ROOM
+================================= */
+
+.drawing-room {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    height: 100dvh;
+    min-height: 100vh;
+    overflow-y: auto;
+    background:
+        radial-gradient(ellipse at 50% 35%, #302400 0%, #100d00 35%, #050505 75%);
     padding: 15px;
-    background: #0a0a0a;
-    border: 1px solid #B8860B;
-    border-radius: 10px;
-}
-
-.round-results h2 {
-    color: #FFD700;
-    font-size: 21px;
-    margin-bottom: 15px;
     text-align: center;
 }
 
-.draw-subtitle {
+.draw-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0 15px;
+    border-bottom: 1px solid rgba(255,215,0,.25);
+}
+
+.draw-logo {
     color: #FFD700;
-    text-align: center;
-    margin-bottom: 12px;
-    font-size: 14px;
+    font-size: 23px;
+    font-weight: 900;
+    letter-spacing: 1px;
 }
 
-/* EXACTLY 2 ROWS OF 10 */
-.drawn-numbers {
-    display: grid;
-    grid-template-columns: repeat(10, minmax(0, 1fr));
-    grid-template-rows: repeat(2, auto);
-    gap: 7px;
-    margin-bottom: 20px;
+.draw-round {
+    color: #FFD700;
+    font-size: 13px;
+    font-weight: bold;
+    background: #211b08;
+    border: 1px solid #806500;
+    padding: 7px 12px;
+    border-radius: 20px;
 }
 
-.drawn-number {
-    aspect-ratio: 1 / 1;
+.draw-heading {
+    margin-top: 25px;
+}
+
+.draw-heading h1 {
+    color: #FFD700;
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: 2px;
+}
+
+.draw-heading p {
+    color: #aaa;
+    font-size: 13px;
+    margin-top: 7px;
+}
+
+/* CENTRAL ANIMATED BALL */
+.draw-machine {
+    height: 260px;
     display: flex;
     justify-content: center;
     align-items: center;
-    background: radial-gradient(circle at 30% 30%, #FFCC00, #B8860B);
-    color: #000;
-    border: 2px solid #FFD700;
-    border-radius: 50%;
-    font-size: 14px;
-    font-weight: 900;
-    box-shadow: 0 0 8px rgba(255,215,0,.25);
+    position: relative;
+    margin: 8px auto 5px;
 }
 
-.round-results h3 {
+.draw-ring {
+    position: absolute;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,215,0,.18);
+    box-shadow: 0 0 25px rgba(255,215,0,.08);
+}
+
+.draw-ring.ring-two {
+    width: 185px;
+    height: 185px;
+    border: 2px dashed rgba(255,215,0,.45);
+    animation: rotateRing 9s linear infinite;
+}
+
+.draw-ring.ring-three {
+    width: 245px;
+    height: 245px;
+    border: 1px solid rgba(255,215,0,.12);
+    animation: rotateRing 14s linear infinite reverse;
+}
+
+@keyframes rotateRing {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.central-ball {
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    z-index: 2;
+    color: #000;
+    font-size: 55px;
+    font-weight: 900;
+    background: radial-gradient(circle at 30% 25%, #fff2a1 0%, #FFD700 30%, #d49c00 70%, #805b00 100%);
+    border: 5px solid #FFE66B;
+    box-shadow:
+        0 0 15px #FFD700,
+        0 0 35px rgba(255,215,0,.7),
+        inset 0 0 15px rgba(255,255,255,.6);
+    text-shadow: 0 1px 1px rgba(255,255,255,.5);
+}
+
+.central-ball.animate {
+    animation: ballPop .65s ease-out;
+}
+
+@keyframes ballPop {
+    0% {
+        transform: scale(.35) rotate(-30deg);
+        opacity: .2;
+    }
+    65% {
+        transform: scale(1.15) rotate(8deg);
+        opacity: 1;
+    }
+    100% {
+        transform: scale(1) rotate(0);
+        opacity: 1;
+    }
+}
+
+.draw-status {
     color: #FFD700;
-    margin-bottom: 10px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    margin: 0 0 10px;
+}
+
+.draw-progress {
+    color: #aaa;
+    font-size: 13px;
+    margin-bottom: 12px;
+}
+
+.progress-track {
+    height: 6px;
+    width: 100%;
+    background: #29220c;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 22px;
+}
+
+.progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #B8860B, #FFF19A, #FFD700);
+    border-radius: 10px;
+    transition: width .3s ease;
+}
+
+/* 20 DRAWN NUMBER SLOTS */
+.drawn-grid {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 7px;
+    margin: 0 auto 22px;
+}
+
+.draw-slot {
+    aspect-ratio: 1 / 1;
+    min-width: 0;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #17140a;
+    border: 1px solid #51400b;
+    color: #75652d;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.draw-slot.filled {
+    color: #000;
+    background: radial-gradient(circle at 30% 25%, #fff0a0, #FFD700 55%, #B8860B);
+    border: 2px solid #FFE66B;
+    box-shadow: 0 0 9px rgba(255,215,0,.5);
+    animation: slotAppear .45s ease-out;
+}
+
+@keyframes slotAppear {
+    0% { transform: scale(.2); opacity: 0; }
+    70% { transform: scale(1.2); opacity: 1; }
+    100% { transform: scale(1); }
+}
+
+/* RESULTS */
+.draw-results {
+    text-align: left;
+    margin-top: 20px;
+    padding-bottom: 25px;
+}
+
+.draw-results h2 {
+    text-align: center;
+    color: #FFD700;
+    font-size: 21px;
+    margin-bottom: 15px;
 }
 
 .round-ticket-result {
-    background: #1a1a1a;
-    border: 1px solid #333;
-    border-radius: 7px;
-    padding: 12px;
-    margin-bottom: 8px;
-    color: #fff;
+    background: #171717;
+    border: 1px solid #5b490d;
+    border-radius: 8px;
+    padding: 13px;
+    margin-bottom: 10px;
     font-size: 14px;
 }
 
@@ -382,11 +559,35 @@ body {
     color: #FFD700;
 }
 
+.round-ticket-result p {
+    margin-top: 7px;
+    color: #ddd;
+    overflow-wrap: anywhere;
+}
+
 .draw-error {
     color: #ff7777;
+    padding: 15px;
     text-align: center;
-    padding: 12px;
-    margin-top: 10px;
+    font-size: 14px;
+}
+
+.draw-action-btn {
+    width: 100%;
+    padding: 15px;
+    background: linear-gradient(135deg, #FFE66B, #FFCC00, #B8860B);
+    border: none;
+    border-radius: 7px;
+    color: #000;
+    font-size: 17px;
+    font-weight: 900;
+    margin: 15px 0 25px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #805b00;
+}
+
+.draw-action-btn:disabled {
+    opacity: .5;
 }
 </style>
 </head>
@@ -395,9 +596,9 @@ body {
 
 <div class="app-container">
 
-    <div class="game-screen">
+    <!-- MAIN GAME SCREEN -->
+    <div class="game-screen" id="gameScreen">
 
-        <!-- TOP BAR -->
         <div class="top-bar">
             <div class="logo">S</div>
 
@@ -409,13 +610,11 @@ body {
             <button class="deposit-btn">+ Deposit</button>
         </div>
 
-        <!-- GAME HEADER -->
         <div class="game-header">
             <div class="game-title">FAST BUNA KENO</div>
             <div class="timer" id="timer">00:22</div>
         </div>
 
-        <!-- INFO PANEL -->
         <div class="info-panel">
             <div class="ball-icon">1</div>
 
@@ -425,19 +624,15 @@ body {
             </div>
         </div>
 
-        <!-- NUMBER GRID -->
         <div class="number-grid" id="grid"></div>
 
-        <!-- BETTING CONTROLS -->
         <div class="controls">
 
             <div class="bet-input-row">
 
                 <div class="stepper">
                     <button onclick="updateBet(-1)">−</button>
-
                     <input type="text" id="betAmount" value="2" readonly>
-
                     <button onclick="updateBet(1)">+</button>
                 </div>
 
@@ -454,7 +649,6 @@ body {
 
         </div>
 
-        <!-- BOTTOM NAV -->
         <div class="bottom-nav">
             <div class="nav-item">▶ GAME</div>
             <div class="nav-item inactive">⟲ HISTORY</div>
@@ -465,7 +659,7 @@ body {
     </div>
 
     <!-- MY TICKETS -->
-    <div class="tickets-section">
+    <div class="tickets-section" id="ticketsSection">
 
         <div class="tickets-header">
             <h2>MY TICKETS</h2>
@@ -478,10 +672,64 @@ body {
             </p>
         </div>
 
-        <!-- DRAW RESULTS -->
-        <div id="roundResults"></div>
+    </div>
+
+</div>
+
+<!-- SEPARATE FULL-SCREEN DRAWING ROOM -->
+<div class="drawing-room hidden" id="drawingRoom">
+
+    <div class="draw-topbar">
+        <div class="draw-logo">BUNA KENO</div>
+        <div class="draw-round" id="drawRound">ROUND 1</div>
+    </div>
+
+    <div class="draw-heading">
+        <h1>LIVE DRAWING</h1>
+        <p>20 numbers are being drawn</p>
+    </div>
+
+    <div class="draw-machine">
+
+        <div class="draw-ring"></div>
+        <div class="draw-ring ring-two"></div>
+        <div class="draw-ring ring-three"></div>
+
+        <div class="central-ball" id="centralBall">?</div>
 
     </div>
+
+    <div class="draw-status" id="drawStatus">
+        GET READY
+    </div>
+
+    <div class="draw-progress" id="drawProgress">
+        0 / 20 NUMBERS DRAWN
+    </div>
+
+    <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="drawn-grid" id="drawnGrid"></div>
+
+    <div class="draw-results hidden" id="drawResults"></div>
+
+    <button
+        class="draw-action-btn hidden"
+        id="nextRoundButton"
+        onclick="returnToGame()">
+        RETURN TO GAME
+    </button>
+
+    <div class="draw-error hidden" id="drawError"></div>
+
+    <button
+        class="draw-action-btn hidden"
+        id="retryButton"
+        onclick="returnToGame()">
+        BACK TO GAME
+    </button>
 
 </div>
 
@@ -490,6 +738,7 @@ body {
 const MAX_SELECTION = 10;
 const MAX_TICKETS = 20;
 const ROUND_SECONDS = 22;
+const NUMBER_DELAY = 1000;
 
 let selectedNumbers = new Set();
 let currentBet = 2;
@@ -498,10 +747,27 @@ let timeLeft = ROUND_SECONDS;
 let roundDrawing = false;
 let roundNumber = 1;
 
-/* GENERATE NUMBER GRID */
+/* ELEMENTS */
 const gridContainer = document.getElementById('grid');
+const timerElement = document.getElementById('timer');
+const gameScreen = document.getElementById('gameScreen');
+const ticketsSection = document.getElementById('ticketsSection');
+const drawingRoom = document.getElementById('drawingRoom');
+const centralBall = document.getElementById('centralBall');
+const drawnGrid = document.getElementById('drawnGrid');
+const drawStatus = document.getElementById('drawStatus');
+const drawProgress = document.getElementById('drawProgress');
+const progressFill = document.getElementById('progressFill');
+const drawResults = document.getElementById('drawResults');
 
+/* WAIT FUNCTION */
+function wait(milliseconds) {
+    return new Promise(resolve => setTimeout(resolve, milliseconds));
+}
+
+/* GENERATE NUMBER GRID */
 for (let i = 1; i <= 80; i++) {
+
     const btn = document.createElement('button');
 
     btn.classList.add('number-btn');
@@ -513,12 +779,31 @@ for (let i = 1; i <= 80; i++) {
     gridContainer.appendChild(btn);
 }
 
+/* GENERATE 20 EMPTY DRAW SLOTS */
+function createDrawSlots() {
+
+    drawnGrid.innerHTML = '';
+
+    for (let i = 0; i < 20; i++) {
+
+        const slot = document.createElement('div');
+
+        slot.className = 'draw-slot';
+        slot.textContent = '—';
+
+        drawnGrid.appendChild(slot);
+    }
+}
+
+createDrawSlots();
+
 /* NUMBER SELECTION */
 function toggleNumber(buttonElement, number) {
 
     if (roundDrawing) return;
 
     if (selectedNumbers.has(number)) {
+
         selectedNumbers.delete(number);
         buttonElement.classList.remove('selected');
 
@@ -545,7 +830,6 @@ function updateHeaderInfo() {
     if (count === 0) {
         headerTitle.innerText = "Choose 1–10 numbers";
         headerTitle.style.color = "#ffffff";
-
     } else {
         headerTitle.innerText = `${count} numbers selected`;
         headerTitle.style.color = "#FFD700";
@@ -559,9 +843,7 @@ function updateBet(amount) {
 
     currentBet += amount;
 
-    if (currentBet < 2) {
-        currentBet = 2;
-    }
+    if (currentBet < 2) currentBet = 2;
 
     document.getElementById('betAmount').value = currentBet;
 }
@@ -587,10 +869,7 @@ function maxBet() {
 /* PLACE TICKET */
 function placeBet() {
 
-    if (roundDrawing) {
-        alert("The round is drawing. Please wait.");
-        return;
-    }
+    if (roundDrawing) return;
 
     if (selectedNumbers.size < 1 || selectedNumbers.size > 10) {
         alert("Please select between 1 and 10 numbers.");
@@ -635,8 +914,10 @@ function renderTickets() {
     ticketCount.innerText = `${tickets.length} / ${MAX_TICKETS}`;
 
     if (tickets.length === 0) {
+
         ticketList.innerHTML =
             '<p class="empty-tickets">Your tickets will appear here.</p>';
+
         return;
     }
 
@@ -654,8 +935,7 @@ function renderTickets() {
         amount.textContent = `Bet: ${ticket.amount} ETB`;
 
         const numbers = document.createElement('p');
-        numbers.textContent =
-            `Numbers: ${ticket.numbers.join(', ')}`;
+        numbers.textContent = `Numbers: ${ticket.numbers.join(', ')}`;
 
         card.appendChild(heading);
         card.appendChild(amount);
@@ -665,16 +945,40 @@ function renderTickets() {
     });
 }
 
-/* AUTOMATIC DRAW */
-const timerElement = document.getElementById('timer');
+/* OPEN SEPARATE DRAWING ROOM */
+function openDrawingRoom() {
 
+    gameScreen.classList.add('hidden');
+    ticketsSection.classList.add('hidden');
+
+    drawingRoom.classList.remove('hidden');
+
+    document.getElementById('drawRound').textContent =
+        `ROUND ${roundNumber}`;
+
+    centralBall.textContent = '?';
+    drawStatus.textContent = 'PREPARING DRAW...';
+    drawProgress.textContent = '0 / 20 NUMBERS DRAWN';
+    progressFill.style.width = '0%';
+
+    drawResults.innerHTML = '';
+    drawResults.classList.add('hidden');
+
+    document.getElementById('nextRoundButton').classList.add('hidden');
+    document.getElementById('retryButton').classList.add('hidden');
+    document.getElementById('drawError').classList.add('hidden');
+
+    createDrawSlots();
+}
+
+/* AUTOMATIC DRAW */
 async function finishRound() {
 
     if (roundDrawing) return;
 
     roundDrawing = true;
 
-    timerElement.innerText = "DRAW...";
+    timerElement.innerText = 'DRAW...';
 
     document.getElementById('betButton').disabled = true;
 
@@ -683,6 +987,8 @@ async function finishRound() {
         numbers: [...ticket.numbers]
     }));
 
+    openDrawingRoom();
+
     try {
 
         const response = await fetch('/api/draw', {
@@ -690,7 +996,7 @@ async function finishRound() {
         });
 
         if (!response.ok) {
-            throw new Error("Draw request failed");
+            throw new Error('Draw request failed');
         }
 
         const data = await response.json();
@@ -700,16 +1006,61 @@ async function finishRound() {
             !Array.isArray(data.drawn_numbers) ||
             data.drawn_numbers.length !== 20 ||
             new Set(data.drawn_numbers).size !== 20 ||
-            data.drawn_numbers.some(n =>
-                !Number.isInteger(n) || n < 1 || n > 80
+            data.drawn_numbers.some(number =>
+                !Number.isInteger(number) ||
+                number < 1 ||
+                number > 80
             )
         ) {
-            throw new Error("Invalid draw results");
+            throw new Error('Invalid draw results');
         }
 
         const drawnNumbers = data.drawn_numbers;
         const drawnSet = new Set(drawnNumbers);
 
+        drawStatus.textContent = 'DRAWING NUMBERS...';
+
+        const slots = drawnGrid.children;
+
+        /* REVEAL NUMBERS ONE BY ONE */
+        for (let i = 0; i < drawnNumbers.length; i++) {
+
+            const number = drawnNumbers[i];
+
+            /* BIG CENTRAL BALL */
+            centralBall.classList.remove('animate');
+
+            void centralBall.offsetWidth;
+
+            centralBall.textContent = number;
+            centralBall.classList.add('animate');
+
+            /* KEEP THE NUMBER IN ITS SLOT */
+            slots[i].textContent = number;
+            slots[i].classList.add('filled');
+
+            /* UPDATE PROGRESS */
+            const count = i + 1;
+
+            drawProgress.textContent =
+                `${count} / 20 NUMBERS DRAWN`;
+
+            progressFill.style.width =
+                `${(count / 20) * 100}%`;
+
+            /* WAIT BEFORE NEXT NUMBER */
+            await wait(NUMBER_DELAY);
+        }
+
+        /* DRAW FINISHED */
+        drawStatus.textContent = 'DRAW COMPLETED!';
+        centralBall.textContent = '✓';
+
+        centralBall.classList.remove('animate');
+        void centralBall.offsetWidth;
+        centralBall.classList.add('animate');
+
+        /* CALCULATE TICKET MATCHES */
         const results = roundTickets.map(ticket => ({
             ...ticket,
             matches: ticket.numbers.filter(number =>
@@ -717,70 +1068,43 @@ async function finishRound() {
             )
         }));
 
-        displayRoundResults(drawnNumbers, results);
+        displayTicketResults(results);
 
-        /* CLEAR TICKETS FOR NEXT ROUND */
+        /* CLEAR TICKETS AFTER COMPLETED ROUND */
         tickets = [];
         renderTickets();
 
         roundNumber++;
 
+        document.getElementById('nextRoundButton')
+            .classList.remove('hidden');
+
     } catch (error) {
 
-        console.error("KENO draw error:", error);
+        console.error('KENO draw error:', error);
 
-        showDrawError(
-            "Unable to complete the draw. Please try again."
-        );
+        drawStatus.textContent = 'DRAW FAILED';
+
+        document.getElementById('drawError').textContent =
+            'Unable to complete the draw. Your tickets have been kept.';
+
+        document.getElementById('drawError')
+            .classList.remove('hidden');
+
+        document.getElementById('retryButton')
+            .classList.remove('hidden');
     }
-
-    timeLeft = ROUND_SECONDS;
-
-    timerElement.innerText = "00:22";
-
-    roundDrawing = false;
-
-    document.getElementById('betButton').disabled = false;
 }
 
-/* DISPLAY DRAW RESULTS */
-function displayRoundResults(drawnNumbers, results) {
+/* SHOW TICKET RESULTS INSIDE DRAWING ROOM */
+function displayTicketResults(results) {
 
-    const container = document.getElementById('roundResults');
-
-    container.innerHTML = '';
-
-    const section = document.createElement('div');
-    section.className = 'round-results';
+    drawResults.innerHTML = '';
 
     const title = document.createElement('h2');
-    title.textContent = `🏆 ROUND ${roundNumber} RESULTS`;
+    title.textContent = 'TICKET MATCH RESULTS';
 
-    const subtitle = document.createElement('p');
-    subtitle.className = 'draw-subtitle';
-    subtitle.textContent = '20 DRAWN NUMBERS';
-
-    const numberContainer = document.createElement('div');
-    numberContainer.className = 'drawn-numbers';
-
-    drawnNumbers.forEach(number => {
-
-        const ball = document.createElement('span');
-
-        ball.className = 'drawn-number';
-        ball.textContent = number;
-
-        numberContainer.appendChild(ball);
-    });
-
-    section.appendChild(title);
-    section.appendChild(subtitle);
-    section.appendChild(numberContainer);
-
-    const ticketTitle = document.createElement('h3');
-    ticketTitle.textContent = 'TICKET MATCH RESULTS';
-
-    section.appendChild(ticketTitle);
+    drawResults.appendChild(title);
 
     if (results.length === 0) {
 
@@ -789,59 +1113,59 @@ function displayRoundResults(drawnNumbers, results) {
         empty.className = 'empty-tickets';
         empty.textContent = 'No tickets were placed in this round.';
 
-        section.appendChild(empty);
+        drawResults.appendChild(empty);
+
+    } else {
+
+        results.forEach(ticket => {
+
+            const item = document.createElement('div');
+            item.className = 'round-ticket-result';
+
+            const heading = document.createElement('strong');
+            heading.textContent = `TICKET #${ticket.id}`;
+
+            const matchInfo = document.createElement('p');
+            matchInfo.textContent =
+                `${ticket.matches.length} MATCHES`;
+
+            const matchedNumbers = document.createElement('p');
+            matchedNumbers.textContent =
+                `Matched numbers: ${ticket.matches.join(', ') || 'None'}`;
+
+            const betInfo = document.createElement('p');
+            betInfo.textContent =
+                `Bet: ${ticket.amount} ETB`;
+
+            item.appendChild(heading);
+            item.appendChild(matchInfo);
+            item.appendChild(matchedNumbers);
+            item.appendChild(betInfo);
+
+            drawResults.appendChild(item);
+        });
     }
 
-    results.forEach(ticket => {
-
-        const item = document.createElement('div');
-        item.className = 'round-ticket-result';
-
-        const heading = document.createElement('strong');
-        heading.textContent = `TICKET #${ticket.id}`;
-
-        const matchInfo = document.createElement('p');
-
-        matchInfo.style.marginTop = '7px';
-
-        matchInfo.textContent =
-            `${ticket.matches.length} matches`;
-
-        const matchedNumbers = document.createElement('p');
-
-        matchedNumbers.style.marginTop = '5px';
-        matchedNumbers.textContent =
-            `Matched numbers: ${ticket.matches.join(', ') || 'None'}`;
-
-        const betInfo = document.createElement('p');
-
-        betInfo.style.marginTop = '5px';
-        betInfo.textContent = `Bet: ${ticket.amount} ETB`;
-
-        item.appendChild(heading);
-        item.appendChild(matchInfo);
-        item.appendChild(matchedNumbers);
-        item.appendChild(betInfo);
-
-        section.appendChild(item);
-    });
-
-    container.appendChild(section);
+    drawResults.classList.remove('hidden');
 }
 
-/* DRAW ERROR */
-function showDrawError(message) {
+/* RETURN TO GAME */
+function returnToGame() {
 
-    const container = document.getElementById('roundResults');
+    drawingRoom.classList.add('hidden');
 
-    container.innerHTML = '';
+    gameScreen.classList.remove('hidden');
+    ticketsSection.classList.remove('hidden');
 
-    const error = document.createElement('div');
+    roundDrawing = false;
 
-    error.className = 'draw-error';
-    error.textContent = message;
+    timeLeft = ROUND_SECONDS;
 
-    container.appendChild(error);
+    timerElement.textContent = '00:22';
+
+    document.getElementById('betButton').disabled = false;
+
+    window.scrollTo(0, 0);
 }
 
 /* ROUND TIMER */
@@ -852,7 +1176,7 @@ setInterval(() => {
     if (timeLeft <= 1) {
 
         timeLeft = 0;
-        timerElement.innerText = "00:00";
+        timerElement.textContent = '00:00';
 
         finishRound();
 
@@ -861,7 +1185,7 @@ setInterval(() => {
 
     timeLeft--;
 
-    timerElement.innerText =
+    timerElement.textContent =
         `00:${timeLeft.toString().padStart(2, '0')}`;
 
 }, 1000);
