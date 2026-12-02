@@ -32,7 +32,7 @@ async def health():
 async def config():
     return {
         "game": "Buna KENO",
-        "min_bet": 5,
+        "min_bet": 2,
         "max_selections": 10,
         "draw_count": 20,
         "number_range": [1, 80],
