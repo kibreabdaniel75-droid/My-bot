@@ -45,7 +45,4 @@ async def draw():
         range(1, 81), 20
     )
 
-    return {
-        "success": True,
-        "drawn_numbers": sorted(numbers)
-    }
+    return {"success": True, "drawn_numbers": numbers}
