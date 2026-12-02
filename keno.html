@@ -397,15 +397,16 @@
 
     // --- 4. Betting Controls Logic ---
     function updateBet(amount) {
-        currentBet += amount;
-        if (currentBet < 1) currentBet = 1; // Prevent negative or zero bets
-        document.getElementById('betAmount').value = currentBet;
-    }
+    currentBet += amount;
 
+    if (currentBet < 2) currentBet = 2;
+
+    document.getElementById('betAmount').value = currentBet;
+    }
     function placeBet() {
-        if (selectedNumbers.size !== MAX_SELECTION) {
-            alert(`Please select exactly ${MAX_SELECTION} numbers. You have selected ${selectedNumbers.size}.`);
-            return;
+        if (selectedNumbers.size < 1 || selectedNumbers.size > 10) {
+    alert("Please select between 1 and 10 numbers.");
+    return;
         }
         
         // Convert Set to Array to display
