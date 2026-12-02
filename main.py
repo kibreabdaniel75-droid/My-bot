@@ -17,7 +17,12 @@ app.add_middleware(
 
 @app.get("/")
 async def home():
-    return FileResponse("keno.html")
+    html_file = Path(__file__).resolve().parent / "keno.html"
+
+    if not html_file.is_file():
+        return {"error": "keno.html not found"}
+
+    return FileResponse(html_file)
 
 @app.get("/health")
 async def health():
