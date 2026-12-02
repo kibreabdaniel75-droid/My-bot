@@ -254,7 +254,7 @@ body {
     opacity: .5;
 }
 
-/* BOTTOM NAV */
+/* GAME BOTTOM NAV */
 .bottom-nav {
     display: flex;
     justify-content: space-around;
@@ -326,7 +326,7 @@ body {
 }
 
 /* =================================
-   FULL SCREEN BUNA KENO DRAWING ROOM
+   FULL SCREEN DRAWING ROOM
 ================================= */
 
 .drawing-room {
@@ -371,7 +371,7 @@ body {
 }
 
 .draw-heading {
-    margin-top: 25px;
+    margin-top: 20px;
 }
 
 .draw-heading h1 {
@@ -389,33 +389,33 @@ body {
 
 /* CENTRAL ANIMATED BALL */
 .draw-machine {
-    height: 260px;
+    height: 235px;
     display: flex;
     justify-content: center;
     align-items: center;
     position: relative;
-    margin: 8px auto 5px;
+    margin: 5px auto;
 }
 
 .draw-ring {
     position: absolute;
-    width: 220px;
-    height: 220px;
+    width: 200px;
+    height: 200px;
     border-radius: 50%;
     border: 2px solid rgba(255,215,0,.18);
     box-shadow: 0 0 25px rgba(255,215,0,.08);
 }
 
 .draw-ring.ring-two {
-    width: 185px;
-    height: 185px;
+    width: 175px;
+    height: 175px;
     border: 2px dashed rgba(255,215,0,.45);
     animation: rotateRing 9s linear infinite;
 }
 
 .draw-ring.ring-three {
-    width: 245px;
-    height: 245px;
+    width: 225px;
+    height: 225px;
     border: 1px solid rgba(255,215,0,.12);
     animation: rotateRing 14s linear infinite reverse;
 }
@@ -426,8 +426,8 @@ body {
 }
 
 .central-ball {
-    width: 130px;
-    height: 130px;
+    width: 125px;
+    height: 125px;
     border-radius: 50%;
     display: flex;
     justify-content: center;
@@ -443,7 +443,6 @@ body {
         0 0 15px #FFD700,
         0 0 35px rgba(255,215,0,.7),
         inset 0 0 15px rgba(255,255,255,.6);
-    text-shadow: 0 1px 1px rgba(255,255,255,.5);
 }
 
 .central-ball.animate {
@@ -485,7 +484,7 @@ body {
     background: #29220c;
     border-radius: 10px;
     overflow: hidden;
-    margin-bottom: 22px;
+    margin-bottom: 20px;
 }
 
 .progress-fill {
@@ -496,7 +495,7 @@ body {
     transition: width .3s ease;
 }
 
-/* 20 DRAWN NUMBER SLOTS */
+/* DRAWN NUMBERS */
 .drawn-grid {
     display: grid;
     grid-template-columns: repeat(10, minmax(0, 1fr));
@@ -532,11 +531,66 @@ body {
     100% { transform: scale(1); }
 }
 
+/* DRAWING ROOM MY TICKETS */
+.draw-ticket-section {
+    text-align: left;
+    margin-top: 15px;
+    padding: 15px 0;
+    border-top: 1px solid #66500a;
+}
+
+.draw-ticket-section h2 {
+    color: #FFD700;
+    font-size: 20px;
+    margin-bottom: 15px;
+}
+
+.draw-ticket-card {
+    background: #171717;
+    border: 1px solid #51400b;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+}
+
+.draw-ticket-card h3 {
+    color: #FFD700;
+    margin-bottom: 8px;
+}
+
+.draw-ticket-card p {
+    color: #ddd;
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+.ticket-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 29px;
+    height: 29px;
+    margin: 3px 2px;
+    border-radius: 50%;
+    background: #292929;
+    border: 1px solid #555;
+    color: #fff;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.ticket-number.matched {
+    background: #FFD700;
+    color: #000;
+    border-color: #fff0a0;
+    box-shadow: 0 0 10px #FFD700;
+}
+
 /* RESULTS */
 .draw-results {
     text-align: left;
     margin-top: 20px;
-    padding-bottom: 25px;
+    padding-bottom: 15px;
 }
 
 .draw-results h2 {
@@ -572,6 +626,25 @@ body {
     font-size: 14px;
 }
 
+/* DRAWING ROOM BOTTOM NAV */
+.draw-bottom-nav {
+    display: flex;
+    justify-content: space-around;
+    padding: 16px 2px;
+    margin-top: 15px;
+    border-top: 1px solid #51400b;
+    background: #080808;
+    color: #FFD700;
+    font-size: 11px;
+    font-weight: bold;
+    position: sticky;
+    bottom: 0;
+}
+
+.draw-bottom-nav span {
+    text-align: center;
+}
+
 .draw-action-btn {
     width: 100%;
     padding: 15px;
@@ -583,11 +656,6 @@ body {
     font-weight: 900;
     margin: 15px 0 25px;
     cursor: pointer;
-    box-shadow: 0 4px 0 #805b00;
-}
-
-.draw-action-btn:disabled {
-    opacity: .5;
 }
 </style>
 </head>
@@ -658,7 +726,7 @@ body {
 
     </div>
 
-    <!-- MY TICKETS -->
+    <!-- MAIN GAME MY TICKETS -->
     <div class="tickets-section" id="ticketsSection">
 
         <div class="tickets-header">
@@ -711,25 +779,27 @@ body {
         <div class="progress-fill" id="progressFill"></div>
     </div>
 
+    <!-- DRAWN NUMBERS -->
     <div class="drawn-grid" id="drawnGrid"></div>
 
-    <div class="draw-results hidden" id="drawResults"></div>
+    <!-- MY TICKETS INSIDE DRAWING ROOM -->
+    <div class="draw-ticket-section">
+        <h2>MY TICKETS</h2>
+        <div id="drawTicketList"></div>
+    </div>
 
-    <button
-        class="draw-action-btn hidden"
-        id="nextRoundButton"
-        onclick="returnToGame()">
-        RETURN TO GAME
-    </button>
+    <!-- MATCH RESULTS -->
+    <div class="draw-results hidden" id="drawResults"></div>
 
     <div class="draw-error hidden" id="drawError"></div>
 
-    <button
-        class="draw-action-btn hidden"
-        id="retryButton"
-        onclick="returnToGame()">
-        BACK TO GAME
-    </button>
+    <!-- BOTTOM NAVIGATION -->
+    <div class="draw-bottom-nav">
+        <span>▶ GAME</span>
+        <span>⟲ HISTORY</span>
+        <span>✓ RESULTS</span>
+        <span>📊 STATISTICS</span>
+    </div>
 
 </div>
 
@@ -739,6 +809,7 @@ const MAX_SELECTION = 10;
 const MAX_TICKETS = 20;
 const ROUND_SECONDS = 22;
 const NUMBER_DELAY = 1000;
+const RETURN_DELAY = 5000;
 
 let selectedNumbers = new Set();
 let currentBet = 2;
@@ -797,6 +868,65 @@ function createDrawSlots() {
 
 createDrawSlots();
 
+/* DISPLAY TICKETS IN DRAWING ROOM */
+function renderDrawingTickets(ticketList, drawnSet = new Set()) {
+
+    const container = document.getElementById('drawTicketList');
+
+    container.innerHTML = '';
+
+    if (ticketList.length === 0) {
+
+        container.innerHTML =
+            '<p class="empty-tickets">No tickets in this round.</p>';
+
+        return;
+    }
+
+    ticketList.forEach(ticket => {
+
+        const card = document.createElement('div');
+        card.className = 'draw-ticket-card';
+
+        const heading = document.createElement('h3');
+        heading.textContent = `TICKET #${ticket.id}`;
+
+        const amount = document.createElement('p');
+        amount.textContent = `Bet: ${ticket.amount} ETB`;
+
+        const numbers = document.createElement('div');
+        numbers.style.marginTop = '8px';
+
+        ticket.numbers.forEach(number => {
+
+            const ball = document.createElement('span');
+
+            ball.className = 'ticket-number';
+            ball.textContent = number;
+
+            if (drawnSet.has(number)) {
+                ball.classList.add('matched');
+            }
+
+            numbers.appendChild(ball);
+        });
+
+        const matchCount = ticket.numbers.filter(
+            number => drawnSet.has(number)
+        ).length;
+
+        const matches = document.createElement('p');
+        matches.textContent = `MATCHES: ${matchCount}`;
+
+        card.appendChild(heading);
+        card.appendChild(amount);
+        card.appendChild(numbers);
+        card.appendChild(matches);
+
+        container.appendChild(card);
+    });
+}
+
 /* NUMBER SELECTION */
 function toggleNumber(buttonElement, number) {
 
@@ -828,9 +958,12 @@ function updateHeaderInfo() {
     const count = selectedNumbers.size;
 
     if (count === 0) {
+
         headerTitle.innerText = "Choose 1–10 numbers";
         headerTitle.style.color = "#ffffff";
+
     } else {
+
         headerTitle.innerText = `${count} numbers selected`;
         headerTitle.style.color = "#FFD700";
     }
@@ -905,7 +1038,7 @@ function placeBet() {
     updateHeaderInfo();
 }
 
-/* DISPLAY TICKETS */
+/* DISPLAY MAIN GAME TICKETS */
 function renderTickets() {
 
     const ticketList = document.getElementById('ticketList');
@@ -945,7 +1078,7 @@ function renderTickets() {
     });
 }
 
-/* OPEN SEPARATE DRAWING ROOM */
+/* OPEN DRAWING ROOM */
 function openDrawingRoom() {
 
     gameScreen.classList.add('hidden');
@@ -964,11 +1097,11 @@ function openDrawingRoom() {
     drawResults.innerHTML = '';
     drawResults.classList.add('hidden');
 
-    document.getElementById('nextRoundButton').classList.add('hidden');
-    document.getElementById('retryButton').classList.add('hidden');
     document.getElementById('drawError').classList.add('hidden');
 
     createDrawSlots();
+
+    window.scrollTo(0, 0);
 }
 
 /* AUTOMATIC DRAW */
@@ -1018,16 +1151,18 @@ async function finishRound() {
         const drawnNumbers = data.drawn_numbers;
         const drawnSet = new Set(drawnNumbers);
 
+        renderDrawingTickets(roundTickets);
+
         drawStatus.textContent = 'DRAWING NUMBERS...';
 
         const slots = drawnGrid.children;
 
-        /* REVEAL NUMBERS ONE BY ONE */
+        /* REVEAL EACH NUMBER ONE BY ONE */
         for (let i = 0; i < drawnNumbers.length; i++) {
 
             const number = drawnNumbers[i];
 
-            /* BIG CENTRAL BALL */
+            /* CENTRAL ANIMATED BALL */
             centralBall.classList.remove('animate');
 
             void centralBall.offsetWidth;
@@ -1035,7 +1170,7 @@ async function finishRound() {
             centralBall.textContent = number;
             centralBall.classList.add('animate');
 
-            /* KEEP THE NUMBER IN ITS SLOT */
+            /* ADD NUMBER TO DRAWN GRID */
             slots[i].textContent = number;
             slots[i].classList.add('filled');
 
@@ -1048,19 +1183,27 @@ async function finishRound() {
             progressFill.style.width =
                 `${(count / 20) * 100}%`;
 
+            /* UPDATE MATCHING TICKET NUMBERS */
+            const currentDrawn = new Set(
+                drawnNumbers.slice(0, i + 1)
+            );
+
+            renderDrawingTickets(roundTickets, currentDrawn);
+
             /* WAIT BEFORE NEXT NUMBER */
             await wait(NUMBER_DELAY);
         }
 
-        /* DRAW FINISHED */
+        /* DRAW COMPLETED */
         drawStatus.textContent = 'DRAW COMPLETED!';
-        centralBall.textContent = '✓';
 
         centralBall.classList.remove('animate');
         void centralBall.offsetWidth;
+
+        centralBall.textContent = '✓';
         centralBall.classList.add('animate');
 
-        /* CALCULATE TICKET MATCHES */
+        /* CALCULATE FINAL TICKET MATCHES */
         const results = roundTickets.map(ticket => ({
             ...ticket,
             matches: ticket.numbers.filter(number =>
@@ -1070,14 +1213,22 @@ async function finishRound() {
 
         displayTicketResults(results);
 
-        /* CLEAR TICKETS AFTER COMPLETED ROUND */
+        /* CLEAR TICKETS FOR NEXT ROUND */
         tickets = [];
         renderTickets();
 
         roundNumber++;
 
-        document.getElementById('nextRoundButton')
-            .classList.remove('hidden');
+        /* AUTOMATIC RETURN COUNTDOWN */
+        for (let seconds = 5; seconds >= 1; seconds--) {
+
+            drawStatus.textContent =
+                `RETURNING TO GAME IN ${seconds} SECONDS...`;
+
+            await wait(1000);
+        }
+
+        returnToGame();
 
     } catch (error) {
 
@@ -1091,12 +1242,12 @@ async function finishRound() {
         document.getElementById('drawError')
             .classList.remove('hidden');
 
-        document.getElementById('retryButton')
-            .classList.remove('hidden');
+        /* Keep the drawing room open so the error is visible */
+        roundDrawing = true;
     }
 }
 
-/* SHOW TICKET RESULTS INSIDE DRAWING ROOM */
+/* DISPLAY FINAL MATCH RESULTS */
 function displayTicketResults(results) {
 
     drawResults.innerHTML = '';
@@ -1164,6 +1315,15 @@ function returnToGame() {
     timerElement.textContent = '00:22';
 
     document.getElementById('betButton').disabled = false;
+
+    /* RESET SELECTED NUMBERS */
+    selectedNumbers.clear();
+
+    document.querySelectorAll('.number-btn').forEach(button => {
+        button.classList.remove('selected');
+    });
+
+    updateHeaderInfo();
 
     window.scrollTo(0, 0);
 }
