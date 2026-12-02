@@ -1,9 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fast Buna Keno - Black & Yellow</title>
+
     <style>
         * {
             box-sizing: border-box;
@@ -13,23 +15,31 @@
         }
 
         body {
-            background-color: #000000; /* Pure Black Background */
+            background-color: #000000;
             color: #ffffff;
             display: flex;
             justify-content: center;
-            height: 100vh;
-            overflow: hidden;
+            min-height: 100vh;
+            height: auto;
+            overflow-y: auto;
         }
 
-        /* Mobile Container */
         .app-container {
             width: 100%;
             max-width: 480px;
-            height: 100%;
+            min-height: 100vh;
+            height: auto;
             display: flex;
             flex-direction: column;
-            background-color: #0a0a0a; /* Very dark grey/black */
+            background-color: #0a0a0a;
             position: relative;
+        }
+
+        .game-screen {
+            height: 100vh;
+            min-height: 600px;
+            display: flex;
+            flex-direction: column;
         }
 
         /* Top Header */
@@ -43,7 +53,7 @@
         }
 
         .logo {
-            color: #FFD700; /* Gold/Yellow */
+            color: #FFD700;
             font-size: 26px;
             font-weight: 900;
             letter-spacing: -1px;
@@ -62,8 +72,8 @@
         }
 
         .deposit-btn {
-            background-color: #FFCC00; /* Yellow Button */
-            color: #000000; /* Black Text */
+            background-color: #FFCC00;
+            color: #000000;
             border: none;
             padding: 8px 15px;
             border-radius: 5px;
@@ -142,6 +152,7 @@
             gap: 4px;
             padding: 10px;
             flex: 1;
+            min-height: 0;
             overflow-y: auto;
         }
 
@@ -165,10 +176,9 @@
             transform: scale(0.95);
         }
 
-        /* Selected State */
         .number-btn.selected {
-            background-color: #FFD700; /* Yellow Background */
-            color: #000000; /* Black Text */
+            background-color: #FFD700;
+            color: #000000;
             border-color: #FFD700;
             font-weight: bold;
             box-shadow: 0 0 8px rgba(255, 215, 0, 0.6);
@@ -233,8 +243,8 @@
         }
 
         .main-bet-btn {
-            background-color: #FFCC00; /* Yellow Bet Button */
-            color: #000000; /* Black Text */
+            background-color: #FFCC00;
+            color: #000000;
             border: none;
             width: 100%;
             padding: 15px;
@@ -245,7 +255,7 @@
             letter-spacing: 1px;
             margin-bottom: 10px;
             transition: background 0.2s;
-            box-shadow: 0 4px 0 #B8860B; /* Darker yellow shadow for 3D effect */
+            box-shadow: 0 4px 0 #B8860B;
         }
 
         .main-bet-btn:active {
@@ -269,72 +279,149 @@
             align-items: center;
             gap: 5px;
             cursor: pointer;
-            color: #FFD700; /* Active Nav Color */
+            color: #FFD700;
         }
-        
+
         .nav-item.inactive {
             color: #666;
         }
 
+        /* My Tickets */
+        .tickets-section {
+            padding: 15px;
+            background: #0a0a0a;
+            border-top: 2px solid #FFD700;
+            min-height: 150px;
+        }
+
+        .tickets-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .tickets-header h2 {
+            color: #FFD700;
+            font-size: 20px;
+        }
+
+        #ticketCount {
+            color: #FFD700;
+            font-weight: bold;
+        }
+
+        .ticket-card {
+            background: #1a1a1a;
+            border: 1px solid #444;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+
+        .ticket-card h3 {
+            color: #FFD700;
+            margin-bottom: 8px;
+        }
+
+        .ticket-card p {
+            color: #fff;
+            margin-top: 5px;
+            font-size: 14px;
+        }
+
+        .empty-tickets {
+            color: #888;
+            text-align: center;
+            padding: 20px 5px;
+        }
+
     </style>
 </head>
+
 <body>
 
 <div class="app-container">
-    
-    <!-- Top App Bar -->
-    <div class="top-bar">
-        <div class="logo">S</div>
-        <div class="wallet-area">
-            <span>0 ETB</span>
-            <span style="cursor: pointer;">👁️</span>
-        </div>
-        <button class="deposit-btn">+ Deposit</button>
-    </div>
 
-    <!-- Game Title & Timer -->
-    <div class="game-header">
-        <div class="game-title">FAST BUNA KENO</div>
-        <div class="timer" id="timer">00:22</div>
-    </div>
+    <div class="game-screen">
 
-    <!-- Instructions Panel -->
-    <div class="info-panel">
-        <div class="ball-icon">1</div>
-        <div class="info-text">
-            <h2 id="instruction-text">Choose 10 numbers</h2>
-            <p>From 1 to 80</p>
-        </div>
-    </div>
+        <!-- Top App Bar -->
+        <div class="top-bar">
+            <div class="logo">S</div>
 
-    <!-- Number Grid Container -->
-    <div class="number-grid" id="grid">
-        <!-- JavaScript will populate this -->
-    </div>
-
-    <!-- Betting Controls -->
-    <div class="controls">
-        <div class="bet-input-row">
-            <div class="stepper">
-                <button onclick="updateBet(-1)">−</button>
-                <input type="text" id="betAmount" value="2" readonly>
-                <button onclick="updateBet(1)">+</button>
+            <div class="wallet-area">
+                <span>0 ETB</span>
+                <span style="cursor: pointer;">👁️</span>
             </div>
-            <div class="action-btns">
-                <button>X2</button>
-                <button>MAX</button>
+
+            <button class="deposit-btn">+ Deposit</button>
+        </div>
+
+        <!-- Game Title & Timer -->
+        <div class="game-header">
+            <div class="game-title">FAST BUNA KENO</div>
+            <div class="timer" id="timer">00:22</div>
+        </div>
+
+        <!-- Instructions Panel -->
+        <div class="info-panel">
+            <div class="ball-icon">1</div>
+
+            <div class="info-text">
+                <h2 id="instruction-text">Choose 1–10 numbers</h2>
+                <p>From 1 to 80</p>
             </div>
         </div>
 
-        <button class="main-bet-btn" onclick="placeBet()">BET</button>
+        <!-- Number Grid -->
+        <div class="number-grid" id="grid"></div>
+
+        <!-- Betting Controls -->
+        <div class="controls">
+
+            <div class="bet-input-row">
+
+                <div class="stepper">
+                    <button onclick="updateBet(-1)">−</button>
+
+                    <input type="text" id="betAmount" value="2" readonly>
+
+                    <button onclick="updateBet(1)">+</button>
+                </div>
+
+                <div class="action-btns">
+                    <button onclick="multiplyBet()">X2</button>
+                    <button onclick="maxBet()">MAX</button>
+                </div>
+
+            </div>
+
+            <button class="main-bet-btn" onclick="placeBet()">BET</button>
+
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav">
+            <div class="nav-item">▶ GAME</div>
+            <div class="nav-item inactive">⟲ HISTORY</div>
+            <div class="nav-item inactive">✓ RESULTS</div>
+            <div class="nav-item inactive">📊 STATISTICS</div>
+        </div>
+
     </div>
 
-    <!-- Bottom Navigation -->
-    <div class="bottom-nav">
-        <div class="nav-item">▶ GAME</div>
-        <div class="nav-item inactive">⟲ HISTORY</div>
-        <div class="nav-item inactive">✓ RESULTS</div>
-        <div class="nav-item inactive">📊 STATISTICS</div>
+    <!-- MY TICKETS -->
+    <div class="tickets-section">
+
+        <div class="tickets-header">
+            <h2>MY TICKETS</h2>
+            <span id="ticketCount">0 / 20</span>
+        </div>
+
+        <div id="ticketList">
+            <p class="empty-tickets">Your tickets will appear here.</p>
+        </div>
+
     </div>
 
 </div>
@@ -342,100 +429,180 @@
 <script>
     // --- Configuration ---
     const MAX_SELECTION = 10;
+    const MAX_TICKETS = 20;
+
     let selectedNumbers = new Set();
     let currentBet = 2;
+    let tickets = [];
 
-    // --- 1. Generate the 80 Number Grid ---
+    // --- Generate the 80 Number Grid ---
     const gridContainer = document.getElementById('grid');
-    
+
     for (let i = 1; i <= 80; i++) {
         const btn = document.createElement('button');
+
         btn.classList.add('number-btn');
         btn.innerText = i;
         btn.dataset.number = i;
-        
-        // Add click event
+
         btn.addEventListener('click', () => toggleNumber(btn, i));
-        
+
         gridContainer.appendChild(btn);
     }
 
-    // --- 2. Logic to Select/Deselect Numbers ---
+    // --- Number Selection ---
     function toggleNumber(buttonElement, number) {
-        // Check if already selected
+
         if (selectedNumbers.has(number)) {
             selectedNumbers.delete(number);
             buttonElement.classList.remove('selected');
+
         } else {
-            // Check if limit reached
+
             if (selectedNumbers.size >= MAX_SELECTION) {
-                return; // Stops selecting if 10 are already chosen
+                alert("Maximum 10 numbers allowed.");
+                return;
             }
+
             selectedNumbers.add(number);
             buttonElement.classList.add('selected');
         }
-        
+
         updateHeaderInfo();
     }
 
-    // --- 3. Update the Instruction Text based on selection ---
+    // --- Update Instruction ---
     function updateHeaderInfo() {
+
         const headerTitle = document.getElementById('instruction-text');
         const count = selectedNumbers.size;
-        
+
         if (count === 0) {
-            headerTitle.innerText = "Choose 10 numbers";
+            headerTitle.innerText = "Choose 1–10 numbers";
             headerTitle.style.color = "#ffffff";
-        } else if (count < MAX_SELECTION) {
-            headerTitle.innerText = `Choose ${MAX_SELECTION - count} more`;
-            headerTitle.style.color = "#ffffff";
+
         } else {
-            headerTitle.innerText = "Ready to Bet!";
-            headerTitle.style.color = "#FFD700"; // Yellow text when ready
+            headerTitle.innerText = `${count} numbers selected`;
+            headerTitle.style.color = "#FFD700";
         }
     }
 
-    // --- 4. Betting Controls Logic ---
+    // --- Betting Controls ---
     function updateBet(amount) {
-    currentBet += amount;
 
-    if (currentBet < 2) currentBet = 2;
+        currentBet += amount;
 
-    document.getElementById('betAmount').value = currentBet;
+        if (currentBet < 2) {
+            currentBet = 2;
+        }
+
+        document.getElementById('betAmount').value = currentBet;
     }
+
+    function multiplyBet() {
+        currentBet *= 2;
+        document.getElementById('betAmount').value = currentBet;
+    }
+
+    function maxBet() {
+        currentBet = 100;
+        document.getElementById('betAmount').value = currentBet;
+    }
+
+    // --- Place Ticket ---
     function placeBet() {
-    if (selectedNumbers.size < 1 || selectedNumbers.size > 10) {
-        alert("Please select between 1 and 10 numbers.");
-        return;
+
+        if (selectedNumbers.size < 1 || selectedNumbers.size > 10) {
+            alert("Please select between 1 and 10 numbers.");
+            return;
+        }
+
+        if (currentBet < 2) {
+            alert("Minimum bet is 2 ETB.");
+            return;
+        }
+
+        if (tickets.length >= MAX_TICKETS) {
+            alert("You have reached the 20 ticket limit for this round!");
+            return;
+        }
+
+        const ticket = {
+            id: tickets.length + 1,
+            amount: currentBet,
+            numbers: Array.from(selectedNumbers)
+        };
+
+        tickets.push(ticket);
+
+        renderTickets();
+
+        // Clear selection after ticket creation
+        selectedNumbers.clear();
+
+        document.querySelectorAll('.number-btn').forEach(button => {
+            button.classList.remove('selected');
+        });
+
+        updateHeaderInfo();
     }
 
-    if (currentBet < 2) {
-        alert("Minimum bet is 2 ETB.");
-        return;
+    // --- Display Tickets ---
+    function renderTickets() {
+
+        const ticketList = document.getElementById('ticketList');
+        const ticketCount = document.getElementById('ticketCount');
+
+        ticketCount.innerText = `${tickets.length} / ${MAX_TICKETS}`;
+
+        if (tickets.length === 0) {
+            ticketList.innerHTML =
+                '<p class="empty-tickets">Your tickets will appear here.</p>';
+            return;
+        }
+
+        ticketList.innerHTML = '';
+
+        tickets.forEach(ticket => {
+
+            const card = document.createElement('div');
+            card.className = 'ticket-card';
+
+            const heading = document.createElement('h3');
+            heading.textContent = `TICKET #${ticket.id}`;
+
+            const amount = document.createElement('p');
+            amount.textContent = `Bet: ${ticket.amount} ETB`;
+
+            const numbers = document.createElement('p');
+            numbers.textContent = `Numbers: ${ticket.numbers.join(', ')}`;
+
+            card.appendChild(heading);
+            card.appendChild(amount);
+            card.appendChild(numbers);
+
+            ticketList.appendChild(card);
+        });
     }
 
-    const numbersArray = Array.from(selectedNumbers);
-
-    alert(
-        `Bet Placed Successfully!\n\n` +
-        `Amount: ${currentBet} ETB\n` +
-        `Numbers: ${numbersArray.join(', ')}`
-    );
-                }
-
-    // --- 5. Simple Timer Simulation ---
+    // --- Timer Simulation ---
     let timeLeft = 22;
     const timerElement = document.getElementById('timer');
-    
+
     setInterval(() => {
+
         timeLeft--;
-        if (timeLeft < 0) timeLeft = 25; // Reset timer for demo purposes
-        
-        // Format to 00:XX
-        timerElement.innerText = `00:${timeLeft.toString().padStart(2, '0')}`;
+
+        if (timeLeft < 0) {
+            timeLeft = 25;
+        }
+
+        timerElement.innerText =
+            `00:${timeLeft.toString().padStart(2, '0')}`;
+
     }, 1000);
 
 </script>
 
 </body>
-  </html>
+</html>
