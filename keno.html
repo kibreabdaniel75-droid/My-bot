@@ -404,19 +404,24 @@
     document.getElementById('betAmount').value = currentBet;
     }
     function placeBet() {
-        if (selectedNumbers.size < 1 || selectedNumbers.size > 10) {
-    alert("Please select between 1 and 10 numbers.");
-    return;
-        }
-        
-        // Convert Set to Array to display
-        const numbersArray = Array.from(selectedNumbers).join(', ');
-        
-        alert(`Bet Placed Successfully!\n\nAmount: ${currentBet} ETB\nNumbers: ${numbersArray}`);
-        
-        // Optional: Clear board after bet
-        // resetGame(); 
+    if (selectedNumbers.size < 1 || selectedNumbers.size > 10) {
+        alert("Please select between 1 and 10 numbers.");
+        return;
     }
+
+    if (currentBet < 2) {
+        alert("Minimum bet is 2 ETB.");
+        return;
+    }
+
+    const numbersArray = Array.from(selectedNumbers);
+
+    alert(
+        `Bet Placed Successfully!\n\n` +
+        `Amount: ${currentBet} ETB\n` +
+        `Numbers: ${numbersArray.join(', ')}`
+    );
+                }
 
     // --- 5. Simple Timer Simulation ---
     let timeLeft = 22;
