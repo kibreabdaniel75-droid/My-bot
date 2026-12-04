@@ -4,9 +4,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from pathlib import Path
+from typing import List, Optional
 import secrets
 import os
-import uuid
 import httpx
 
 app = FastAPI(title="Buna KENO API")
@@ -19,9 +19,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ---------------------------------
+
 # SUPABASE CONNECTION
-# ---------------------------------
 
 def get_supabase_settings():
     url = os.getenv("SUPABASE_URL")
@@ -39,71 +38,57 @@ def get_supabase_settings():
 async def supabase_request(method, path, **kwargs):
     url, key = get_supabase_settings()
 
-    headers = {
+    headers = kwargs.pop("headers", {})
+    headers.update({
         "apikey": key,
-        "Content-Type": "application/json"
-    }
+        "Authorization": f"Bearer {key}"
+    })
 
-    if "headers" in kwargs:
-        headers.update(kwargs.pop("headers"))
-
-    try:
-        async with httpx.AsyncClient(timeout=20.0) as client:
-            response = await client.request(
-                method,
-                f"{url}/rest/v1/{path}",
-                headers=headers,
-                **kwargs
-            )
-
-        if response.status_code >= 400:
-            raise HTTPException(
-                status_code=response.status_code,
-                detail=response.text[:500]
-            )
-
-        if response.text:
-            return response.json()
-
-        return None
-
-    except httpx.RequestError:
-        raise HTTPException(
-            status_code=503,
-            detail="Could not connect to Supabase"
+    async with httpx.AsyncClient(timeout=20.0) as client:
+        response = await client.request(
+            method,
+            f"{url}/rest/v1/{path}",
+            headers=headers,
+            **kwargs
         )
 
+    if response.status_code >= 400:
+        raise HTTPException(
+            status_code=400,
+            detail=response.text[:500]
+        )
 
-# ---------------------------------
-# PLAYER NAME MASKING
-# ---------------------------------
+    if not response.text:
+        return None
 
-def mask_name(name):
-    name = (name or "Player").strip()
-
-    if len(name) <= 2:
-        return name[0] + "***" if name else "Player"
-
-    return name[0] + ("*" * min(len(name) - 2, 6)) + name[-1]
+    return response.json()
 
 
-# ---------------------------------
+async def get_current_round_id():
+    result = await supabase_request(
+        "POST",
+        "rpc/get_or_create_demo_round",
+        json={}
+    )
+
+    return int(result)
+
+
 # REQUEST MODELS
-# ---------------------------------
 
-class PlayerCreate(BaseModel):
+class PlayerRequest(BaseModel):
+    player_code: str = Field(min_length=16, max_length=100)
     display_name: str = Field(default="Player", max_length=40)
 
 
-class TicketCreate(BaseModel):
-    player_code: str
-    numbers: list[int]
+class TicketRequest(BaseModel):
+    player_code: str = Field(min_length=16, max_length=100)
+    display_name: str = Field(default="Player", max_length=40)
+    numbers: List[int] = Field(min_length=1, max_length=10)
     bet_amount: int = Field(ge=2)
 
 
-# ---------------------------------
-# MAIN PAGE
-# ---------------------------------
+# BASIC ROUTES
 
 @app.get("/")
 async def home():
@@ -126,16 +111,13 @@ async def config():
         "game": "Buna KENO",
         "min_bet": 2,
         "max_selections": 10,
-        "max_tickets": 20,
         "draw_count": 20,
         "number_range": [1, 80],
         "selection_mode": "manual"
     }
 
 
-# ---------------------------------
-# DATABASE TEST
-# ---------------------------------
+# TEST DATABASE
 
 @app.get("/api/db-test")
 async def database_test():
@@ -154,224 +136,232 @@ async def database_test():
     except HTTPException as error:
         return {
             "success": False,
-            "message": "Supabase request failed",
-            "status_code": error.status_code,
+            "message": "Supabase connection failed",
             "details": str(error.detail)
         }
 
 
-# ---------------------------------
-# CREATE PLAYER
-# ---------------------------------
+# REGISTER PLAYER
 
-@app.post("/api/player")
-async def create_player(data: PlayerCreate):
-    player_code = str(uuid.uuid4())
-    display_name = data.display_name.strip() or "Player"
-
-    result = await supabase_request(
+@app.post("/api/player/register")
+async def register_player(data: PlayerRequest):
+    player = await supabase_request(
         "POST",
         "players",
-        params={"select": "id,player_code,display_name,demo_balance"},
-        headers={"Prefer": "return=representation"},
+        params={"on_conflict": "player_code"},
+        headers={
+            "Prefer": "resolution=merge-duplicates,return=representation"
+        },
         json={
-            "player_code": player_code,
-            "display_name": display_name
+            "player_code": data.player_code,
+            "display_name": data.display_name.strip() or "Player"
         }
     )
 
-    if not result:
-        raise HTTPException(
-            status_code=500,
-            detail="Could not create player"
-        )
-
-    player = result[0]
-
     return {
         "success": True,
-        "player_code": player["player_code"],
-        "display_name": player["display_name"],
-        "demo_balance": player["demo_balance"]
+        "player": player[0] if player else None
     }
 
 
-# ---------------------------------
-# GET OR CREATE SHARED ROUND
-# ---------------------------------
+# GET PLAYER BALANCE
 
-@app.get("/api/round")
-async def get_round():
-    result = await supabase_request(
-        "POST",
-        "rpc/get_or_create_round",
-        json={}
+@app.get("/api/player/balance")
+async def player_balance(player_code: str):
+    rows = await supabase_request(
+        "GET",
+        "players",
+        params={
+            "select": "player_code,display_name,demo_balance",
+            "player_code": f"eq.{player_code}",
+            "limit": "1"
+        }
     )
 
-    if not result:
+    if not rows:
         raise HTTPException(
-            status_code=500,
-            detail="Could not get current round"
+            status_code=404,
+            detail="Player not found"
         )
-
-    round_data = result[0] if isinstance(result, list) else result
 
     return {
         "success": True,
-        "round": round_data
+        "balance": rows[0]["demo_balance"],
+        "display_name": rows[0]["display_name"]
     }
 
 
-# ---------------------------------
+# GET CURRENT ROUND
+
+@app.get("/api/round/current")
+async def current_round():
+    round_id = await get_current_round_id()
+
+    rows = await supabase_request(
+        "GET",
+        "game_rounds",
+        params={
+            "select": "id,round_number,status,starts_at,ends_at",
+            "id": f"eq.{round_id}",
+            "limit": "1"
+        }
+    )
+
+    return {
+        "success": True,
+        "round": rows[0] if rows else None
+    }
+
+
 # PLACE TICKET
-# ---------------------------------
 
-@app.post("/api/tickets")
-async def place_ticket(data: TicketCreate):
-
-    if len(data.numbers) < 1 or len(data.numbers) > 10:
-        raise HTTPException(
-            status_code=400,
-            detail="Select between 1 and 10 numbers"
-        )
-
-    if len(set(data.numbers)) != len(data.numbers):
-        raise HTTPException(
-            status_code=400,
-            detail="Duplicate numbers are not allowed"
-        )
-
-    if any(number < 1 or number > 80 for number in data.numbers):
-        raise HTTPException(
-            status_code=400,
-            detail="Numbers must be between 1 and 80"
-        )
+@app.post("/api/tickets/place")
+async def place_ticket(data: TicketRequest):
 
     result = await supabase_request(
         "POST",
         "rpc/place_demo_ticket",
         json={
             "p_player_code": data.player_code,
+            "p_display_name": data.display_name,
             "p_numbers": data.numbers,
-            "p_bet": data.bet_amount
+            "p_bet_amount": data.bet_amount
         }
     )
 
     return result
 
 
-# ---------------------------------
-# ALL TICKETS + PRIVATE COUNTERS
-# ---------------------------------
+# GET ALL TICKETS OR ONE PLAYER'S TICKETS
 
 @app.get("/api/tickets")
-async def get_tickets(player_code: str):
+async def get_tickets(
+    scope: str = "all",
+    player_code: Optional[str] = None
+):
+    if scope not in ["all", "mine"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid ticket scope"
+        )
 
-    # Find the player
+    if scope == "mine" and not player_code:
+        raise HTTPException(
+            status_code=400,
+            detail="Player code is required"
+        )
+
+    round_id = await get_current_round_id()
+
+    params = {
+        "select": "id,ticket_number,bet_amount,numbers,created_at,players(display_name)",
+        "round_id": f"eq.{round_id}",
+        "order": "created_at.desc"
+    }
+
+    if scope == "mine":
+        players = await supabase_request(
+            "GET",
+            "players",
+            params={
+                "select": "id",
+                "player_code": f"eq.{player_code}",
+                "limit": "1"
+            }
+        )
+
+        if not players:
+            return {
+                "success": True,
+                "tickets": []
+            }
+
+        params["player_id"] = f"eq.{players[0]['id']}"
+
+    rows = await supabase_request(
+        "GET",
+        "tickets",
+        params=params
+    )
+
+    tickets = []
+
+    for row in rows:
+        player_data = row.get("players") or {}
+        name = player_data.get("display_name", "Player")
+
+        if isinstance(player_data, list):
+            name = (
+                player_data[0].get("display_name", "Player")
+                if player_data else "Player"
+            )
+
+        if scope == "all":
+            masked_name = name[:1] + "***"
+        else:
+            masked_name = name
+
+        tickets.append({
+            "id": row["id"],
+            "ticket_number": row["ticket_number"],
+            "bet_amount": row["bet_amount"],
+            "numbers": row["numbers"],
+            "created_at": row["created_at"],
+            "player_name": masked_name
+        })
+
+    return {
+        "success": True,
+        "round_id": round_id,
+        "tickets": tickets
+    }
+
+
+# MY BET SUMMARY
+
+@app.get("/api/tickets/summary")
+async def ticket_summary(player_code: str):
+
+    round_id = await get_current_round_id()
+
     players = await supabase_request(
         "GET",
         "players",
         params={
-            "select": "id,player_code",
+            "select": "id",
             "player_code": f"eq.{player_code}",
             "limit": "1"
         }
     )
 
     if not players:
-        raise HTTPException(
-            status_code=404,
-            detail="Player not found"
-        )
+        return {
+            "success": True,
+            "ticket_count": 0,
+            "total_bet": 0
+        }
 
-    player_id = players[0]["id"]
-
-    # Get the shared current round
-    round_result = await supabase_request(
-        "POST",
-        "rpc/get_or_create_round",
-        json={}
-    )
-
-    if not round_result:
-        raise HTTPException(
-            status_code=500,
-            detail="Could not get current round"
-        )
-
-    round_data = (
-        round_result[0]
-        if isinstance(round_result, list)
-        else round_result
-    )
-
-    round_id = round_data["id"]
-
-    # Load every ticket in the round
-    all_tickets = await supabase_request(
+    rows = await supabase_request(
         "GET",
         "tickets",
         params={
-            "select": (
-                "id,player_id,round_id,ticket_number,"
-                "numbers,bet_amount,matches,"
-                "player:players!tickets_player_id_fkey(display_name)"
-            ),
+            "select": "bet_amount",
             "round_id": f"eq.{round_id}",
-            "order": "created_at.desc"
+            "player_id": f"eq.{players[0]['id']}"
         }
     )
 
-    # Own tickets first
-    all_tickets.sort(
-        key=lambda ticket: (
-            ticket["player_id"] != player_id,
-            -ticket["id"]
-        )
-    )
-
-    my_tickets = [
-        ticket for ticket in all_tickets
-        if ticket["player_id"] == player_id
-    ]
-
-    my_bets = sum(
-        ticket["bet_amount"] for ticket in my_tickets
-    )
-
-    public_tickets = []
-
-    for ticket in all_tickets:
-
-        is_mine = ticket["player_id"] == player_id
-
-        player_info = ticket.get("player") or {}
-        name = player_info.get("display_name", "Player")
-
-        public_tickets.append({
-            "id": ticket["id"],
-            "ticket_number": ticket["ticket_number"],
-            "numbers": ticket["numbers"],
-            "bet_amount": ticket["bet_amount"],
-            "matches": ticket["matches"],
-            "is_mine": is_mine,
-            "display_name": "My Ticket" if is_mine else mask_name(name),
-            "status": "WAITING"
-        })
-
     return {
         "success": True,
-        "round_id": round_id,
-        "all_count": len(all_tickets),
-        "my_ticket_count": len(my_tickets),
-        "my_bets": my_bets,
-        "tickets": public_tickets
+        "ticket_count": len(rows),
+        "total_bet": sum(
+            row["bet_amount"] for row in rows
+        )
     }
 
 
-# ---------------------------------
-# RANDOM DRAW
-# ---------------------------------
+# TEMPORARY DRAW ENDPOINT
+# Shared drawing will be connected in a later step.
 
 @app.post("/api/draw")
 async def draw():
