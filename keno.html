@@ -275,6 +275,61 @@ body {
     color: #666;
 }
 
+/* TICKET FILTERS */
+.ticket-filters {
+    display: flex;
+    gap: 7px;
+    margin-bottom: 15px;
+}
+
+.ticket-filter {
+    flex: 1;
+    padding: 10px 4px;
+    background: #1a1a1a;
+    color: #999;
+    border: 1px solid #444;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.ticket-filter.active {
+    background: #FFD700;
+    color: #000;
+    border-color: #FFD700;
+}
+
+.ticket-status {
+    display: inline-block;
+    color: #FFD700;
+    border: 1px solid #806500;
+    background: #29220c;
+    padding: 4px 9px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: bold;
+    margin-top: 8px;
+}
+
+.ticket-summary {
+    background: #1a1a1a;
+    border: 1px solid #806500;
+    border-radius: 8px;
+    padding: 18px;
+    text-align: center;
+}
+
+.ticket-summary h3 {
+    color: #FFD700;
+    margin-bottom: 12px;
+}
+
+.ticket-summary p {
+    margin: 8px 0;
+    color: #fff;
+}
+
 /* MY TICKETS */
 .tickets-section {
     padding: 15px;
@@ -671,7 +726,7 @@ body {
             <div class="logo">S</div>
 
             <div class="wallet-area">
-                <span>0 ETB</span>
+             <span id="walletBalance">1000 POINTS</span>
                 <span>👁️</span>
             </div>
 
@@ -734,11 +789,29 @@ body {
             <span id="ticketCount">0 / 20</span>
         </div>
 
-        <div id="ticketList">
-            <p class="empty-tickets">
-                Your tickets will appear here.
-            </p>
-        </div>
+        
+<div class="ticket-filters">
+    <button class="ticket-filter active"
+        onclick="changeTicketFilter('all', this)">
+        ALL
+    </button>
+
+    <button class="ticket-filter"
+        onclick="changeTicketFilter('mine', this)">
+        MY TICKET
+    </button>
+
+    <button class="ticket-filter"
+        onclick="changeTicketFilter('bet', this)">
+        MY BET
+    </button>
+</div>
+
+<div id="ticketList">
+    <p class="empty-tickets">
+        Loading tickets...
+    </p>
+</div>
 
     </div>
 
@@ -804,6 +877,202 @@ body {
 </div>
 
 <script>
+    
+/* SUPABASE-BACKED PLAYER */
+const API_URL = "https://keno-ndad.onrender.com";
+
+let playerCode = localStorage.getItem("bunaKenoPlayerCode");
+
+if (!playerCode) {
+    playerCode = "buna_" + (
+        window.crypto && crypto.randomUUID
+            ? crypto.randomUUID()
+            : Date.now() + "_" + Math.random().toString(36).slice(2)
+    );
+
+    localStorage.setItem("bunaKenoPlayerCode", playerCode);
+}
+
+const playerName = "Player";
+let playerReady = false;
+let activeTicketFilter = "all";
+
+async function apiRequest(url, options = {}) {
+    const response = await fetch(API_URL + url, options);
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(
+            data.detail || "Request failed"
+        );
+    }
+
+    return data;
+}
+
+async function initializePlayer() {
+    try {
+        await apiRequest("/api/player/register", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                player_code: playerCode,
+                display_name: playerName
+            })
+        });
+
+        playerReady = true;
+
+        document.getElementById("betButton").disabled = false;
+
+        await loadPlayerBalance();
+        await loadTicketsForFilter();
+
+    } catch (error) {
+        console.error("Player initialization:", error);
+        alert("Unable to connect to Buna KENO. Please refresh.");
+    }
+}
+
+async function loadPlayerBalance() {
+    const data = await apiRequest(
+        "/api/player/balance?player_code=" +
+        encodeURIComponent(playerCode)
+    );
+
+    document.getElementById("walletBalance").textContent =
+        data.balance + " POINTS";
+}
+
+async function changeTicketFilter(filter, button) {
+    activeTicketFilter = filter;
+
+    document.querySelectorAll(".ticket-filter").forEach(item => {
+        item.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    await loadTicketsForFilter();
+}
+
+async function loadTicketsForFilter() {
+    const container = document.getElementById("ticketList");
+    const count = document.getElementById("ticketCount");
+
+    container.innerHTML =
+        '<p class="empty-tickets">Loading tickets...</p>';
+
+    try {
+        if (activeTicketFilter === "bet") {
+            const data = await apiRequest(
+                "/api/tickets/summary?player_code=" +
+                encodeURIComponent(playerCode)
+            );
+
+            count.textContent = data.ticket_count + " / 20";
+
+            container.innerHTML = "";
+
+            const summary = document.createElement("div");
+            summary.className = "ticket-summary";
+
+            const heading = document.createElement("h3");
+            heading.textContent = "MY BET SUMMARY";
+
+            const total = document.createElement("p");
+            total.textContent =
+                "Total bet: " + data.total_bet + " POINTS";
+
+            const ticketCount = document.createElement("p");
+            ticketCount.textContent =
+                "Total tickets: " + data.ticket_count;
+
+            summary.append(heading, total, ticketCount);
+            container.appendChild(summary);
+
+            return;
+        }
+
+        const scope =
+            activeTicketFilter === "mine" ? "mine" : "all";
+
+        const url =
+            "/api/tickets?scope=" + scope +
+            (scope === "mine"
+                ? "&player_code=" + encodeURIComponent(playerCode)
+                : "");
+
+        const data = await apiRequest(url);
+
+        const ticketData = data.tickets || [];
+
+        count.textContent =
+            scope === "mine"
+                ? ticketData.length + " / 20"
+                : ticketData.length + " TICKETS";
+
+        container.innerHTML = "";
+
+        if (ticketData.length === 0) {
+            container.innerHTML =
+                '<p class="empty-tickets">No tickets found in this round.</p>';
+            return;
+        }
+
+        if (scope === "mine") {
+            tickets = ticketData.map(ticket => ({
+                id: ticket.ticket_number,
+                amount: ticket.bet_amount,
+                numbers: ticket.numbers
+            }));
+        }
+
+        ticketData.forEach(ticket => {
+            const card = document.createElement("div");
+            card.className = "ticket-card";
+
+            const heading = document.createElement("h3");
+            heading.textContent =
+                "TICKET #" + ticket.ticket_number;
+
+            const player = document.createElement("p");
+            player.textContent =
+                "Player: " + (ticket.player_name || "Player");
+
+            const amount = document.createElement("p");
+            amount.textContent =
+                "Bet: " + ticket.bet_amount + " POINTS";
+
+            const numbers = document.createElement("p");
+            numbers.textContent =
+                "Numbers: " + ticket.numbers.join(", ");
+
+            const status = document.createElement("span");
+            status.className = "ticket-status";
+            status.textContent = "WAITING";
+
+            card.append(
+                heading,
+                player,
+                amount,
+                numbers,
+                status
+            );
+
+            container.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error("Ticket loading:", error);
+
+        container.innerHTML =
+            '<p class="empty-tickets">Unable to load tickets. Please try again.</p>';
+    }
+}
+
 /* CONFIGURATION */
 const MAX_SELECTION = 10;
 const MAX_TICKETS = 20;
@@ -999,10 +1268,16 @@ function maxBet() {
     document.getElementById('betAmount').value = currentBet;
 }
 
+
 /* PLACE TICKET */
-function placeBet() {
+async function placeBet() {
 
     if (roundDrawing) return;
+
+    if (!playerReady) {
+        alert("Connecting to Buna KENO. Please wait.");
+        return;
+    }
 
     if (selectedNumbers.size < 1 || selectedNumbers.size > 10) {
         alert("Please select between 1 and 10 numbers.");
@@ -1010,7 +1285,7 @@ function placeBet() {
     }
 
     if (currentBet < 2) {
-        alert("Minimum bet is 2 ETB.");
+        alert("Minimum bet is 2 points.");
         return;
     }
 
@@ -1019,23 +1294,51 @@ function placeBet() {
         return;
     }
 
-    const ticket = {
-        id: tickets.length + 1,
-        amount: currentBet,
-        numbers: Array.from(selectedNumbers)
-    };
+    const betButton = document.getElementById("betButton");
 
-    tickets.push(ticket);
+    betButton.disabled = true;
+    betButton.textContent = "PLEASE WAIT...";
 
-    renderTickets();
+    try {
+        const data = await apiRequest("/api/tickets/place", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                player_code: playerCode,
+                display_name: playerName,
+                numbers: Array.from(selectedNumbers),
+                bet_amount: currentBet
+            })
+        });
 
-    selectedNumbers.clear();
+        tickets.push({
+            id: data.ticket_number,
+            amount: data.bet_amount,
+            numbers: Array.from(selectedNumbers)
+        });
 
-    document.querySelectorAll('.number-btn').forEach(button => {
-        button.classList.remove('selected');
-    });
+        selectedNumbers.clear();
 
-    updateHeaderInfo();
+        document.querySelectorAll(".number-btn").forEach(button => {
+            button.classList.remove("selected");
+        });
+
+        updateHeaderInfo();
+
+        await loadPlayerBalance();
+        await loadTicketsForFilter();
+
+        betButton.textContent = "BET";
+
+    } catch (error) {
+        alert("Ticket failed: " + error.message);
+        betButton.textContent = "BET";
+
+    } finally {
+        betButton.disabled = false;
+    }
 }
 
 /* DISPLAY MAIN GAME TICKETS */
@@ -1329,6 +1632,10 @@ function returnToGame() {
 }
 
 /* ROUND TIMER */
+    /* START DATABASE CONNECTION */
+document.getElementById("betButton").disabled = true;
+
+initializePlayer();
 setInterval(() => {
 
     if (roundDrawing) return;
