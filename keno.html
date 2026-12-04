@@ -1270,6 +1270,7 @@ function maxBet() {
 
 
 /* PLACE TICKET */
+
 async function placeBet() {
 
     if (roundDrawing) return;
@@ -1296,10 +1297,14 @@ async function placeBet() {
 
     const betButton = document.getElementById("betButton");
 
+    const chosenNumbers = Array.from(selectedNumbers);
+    const chosenBet = currentBet;
+
     betButton.disabled = true;
     betButton.textContent = "PLEASE WAIT...";
 
     try {
+
         const data = await apiRequest("/api/tickets/place", {
             method: "POST",
             headers: {
@@ -1308,17 +1313,19 @@ async function placeBet() {
             body: JSON.stringify({
                 player_code: playerCode,
                 display_name: playerName,
-                numbers: Array.from(selectedNumbers),
-                bet_amount: currentBet
+                numbers: chosenNumbers,
+                bet_amount: chosenBet
             })
         });
 
+        // Save ticket locally immediately
         tickets.push({
             id: data.ticket_number,
             amount: data.bet_amount,
-            numbers: Array.from(selectedNumbers)
+            numbers: chosenNumbers
         });
 
+        // Clear selected numbers
         selectedNumbers.clear();
 
         document.querySelectorAll(".number-btn").forEach(button => {
@@ -1327,16 +1334,22 @@ async function placeBet() {
 
         updateHeaderInfo();
 
-        await loadPlayerBalance();
-        await loadTicketsForFilter();
+        // Update balance without another server request
+        document.getElementById("walletBalance").textContent =
+            data.demo_balance + " POINTS";
 
+        // Restore button immediately
         betButton.textContent = "BET";
+        betButton.disabled = false;
+
+        // Refresh ticket display in background
+        loadTicketsForFilter();
 
     } catch (error) {
-        alert("Ticket failed: " + error.message);
-        betButton.textContent = "BET";
 
-    } finally {
+        alert("Ticket failed: " + error.message);
+
+        betButton.textContent = "BET";
         betButton.disabled = false;
     }
 }
