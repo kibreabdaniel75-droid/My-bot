@@ -78,15 +78,17 @@ async def database_test():
         }
 
     except httpx.HTTPStatusError as error:
-    return {
-        "success": False,
-        "message": "Supabase rejected the request",
-        "status_code": error.response.status_code,
-        "details": error.response.text[:500]
-}
-
-    except Exception:
         return {
             "success": False,
-            "message": "Could not connect to Supabase"
+            "message": "Supabase rejected the request",
+            "status_code": error.response.status_code,
+            "details": error.response.text[:500]
         }
+
+    except Exception as error:
+        return {
+            "success": False,
+            "message": "Could not connect to Supabase",
+            "details": str(error)[:300]
+        }
+
