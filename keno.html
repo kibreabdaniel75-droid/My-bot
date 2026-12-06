@@ -312,22 +312,38 @@ body {
     margin-top: 8px;
 }
 
-.ticket-summary {
-    background: #1a1a1a;
-    border: 1px solid #806500;
-    border-radius: 8px;
-    padding: 18px;
-    text-align: center;
-}
-
-.ticket-summary h3 {
-    color: #FFD700;
+/* TICKET COUNTERS */
+.ticket-stats {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 5px;
+    padding: 12px 5px;
     margin-bottom: 12px;
+    background: #111;
+    border-radius: 7px;
+    border: 1px solid #292929;
 }
 
-.ticket-summary p {
-    margin: 8px 0;
-    color: #fff;
+.ticket-stat {
+    flex: 1;
+    text-align: center;
+    color: #aaa;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.ticket-stat span {
+    color: #55c990;
+    font-weight: bold;
+    margin-left: 4px;
+}
+
+.ticket-number.matched {
+    background: #FFD700;
+    color: #000;
+    border-color: #fff0a0;
+    box-shadow: 0 0 10px #FFD700;
 }
 
 /* MY TICKETS */
@@ -790,27 +806,22 @@ body {
         </div>
 
         
-<div class="ticket-filters">
-    <button class="ticket-filter active"
-        onclick="changeTicketFilter('all', this)">
-        ALL
-    </button>
+<div class="ticket-stats">
+    <div class="ticket-stat">
+        ALL <span id="allTicketCount">0</span>
+    </div>
 
-    <button class="ticket-filter"
-        onclick="changeTicketFilter('mine', this)">
-        MY TICKET
-    </button>
+    <div class="ticket-stat">
+        MY TICKETS <span id="myTicketCount">0</span>
+    </div>
 
-    <button class="ticket-filter"
-        onclick="changeTicketFilter('bet', this)">
-        MY BET
-    </button>
+    <div class="ticket-stat">
+        MY BETS <span id="myBetCount">0</span>
+    </div>
 </div>
 
 <div id="ticketList">
-    <p class="empty-tickets">
-        Loading tickets...
-    </p>
+    <p class="empty-tickets">Loading tickets...</p>
 </div>
 
     </div>
@@ -857,8 +868,24 @@ body {
 
     <!-- MY TICKETS INSIDE DRAWING ROOM -->
     <div class="draw-ticket-section">
-        <h2>MY TICKETS</h2>
-        <div id="drawTicketList"></div>
+
+    <div class="ticket-stats">
+        <div class="ticket-stat">
+            ALL <span id="drawAllCount">0</span>
+        </div>
+
+        <div class="ticket-stat">
+            MY TICKETS <span id="drawMyTicketCount">0</span>
+        </div>
+
+        <div class="ticket-stat">
+            MY BETS <span id="drawMyBetCount">0</span>
+        </div>
+    </div>
+
+    <h2>ALL TICKETS</h2>
+
+    <div id="drawTicketList"></div>
     </div>
 
     <!-- MATCH RESULTS -->
@@ -928,7 +955,8 @@ async function initializePlayer() {
         document.getElementById("betButton").disabled = false;
 
         await loadPlayerBalance();
-        await loadTicketsForFilter();
+await loadTicketsForFilter();
+await updateTicketCounters();
 
     } catch (error) {
         console.error("Player initialization:", error);
@@ -958,76 +986,63 @@ async function changeTicketFilter(filter, button) {
     await loadTicketsForFilter();
 }
 
-async function loadTicketsForFilter() {
-    const container = document.getElementById("ticketList");
-    const count = document.getElementById("ticketCount");
-
-    container.innerHTML =
-        '<p class="empty-tickets">Loading tickets...</p>';
-
+async function updateTicketCounters() {
     try {
-        if (activeTicketFilter === "bet") {
-            const data = await apiRequest(
+        const [allData, mineData, summaryData] = await Promise.all([
+            apiRequest("/api/tickets?scope=all"),
+            apiRequest(
+                "/api/tickets?scope=mine&player_code=" +
+                encodeURIComponent(playerCode)
+            ),
+            apiRequest(
                 "/api/tickets/summary?player_code=" +
                 encodeURIComponent(playerCode)
-            );
+            )
+        ]);
 
-            count.textContent = data.ticket_count + " / 20";
+        const allCount = (allData.tickets || []).length;
+        const myCount = (mineData.tickets || []).length;
+        const myBet = summaryData.total_bet || 0;
 
-            container.innerHTML = "";
+        document.getElementById("allTicketCount").textContent = allCount;
+        document.getElementById("myTicketCount").textContent = myCount;
+        document.getElementById("myBetCount").textContent = myBet;
 
-            const summary = document.createElement("div");
-            summary.className = "ticket-summary";
+        document.getElementById("drawAllCount").textContent = allCount;
+        document.getElementById("drawMyTicketCount").textContent = myCount;
+        document.getElementById("drawMyBetCount").textContent = myBet;
 
-            const heading = document.createElement("h3");
-            heading.textContent = "MY BET SUMMARY";
+    } catch (error) {
+        console.error("Counter loading:", error);
+    }
+}
 
-            const total = document.createElement("p");
-            total.textContent =
-                "Total bet: " + data.total_bet + " POINTS";
+async function loadTicketsForFilter() {
+    const container = document.getElementById("ticketList");
 
-            const ticketCount = document.createElement("p");
-            ticketCount.textContent =
-                "Total tickets: " + data.ticket_count;
-
-            summary.append(heading, total, ticketCount);
-            container.appendChild(summary);
-
-            return;
-        }
-
-        const scope =
-            activeTicketFilter === "mine" ? "mine" : "all";
-
-        const url =
-            "/api/tickets?scope=" + scope +
-            (scope === "mine"
-                ? "&player_code=" + encodeURIComponent(playerCode)
-                : "");
-
-        const data = await apiRequest(url);
+    try {
+        const data = await apiRequest(
+            "/api/tickets?scope=mine&player_code=" +
+            encodeURIComponent(playerCode)
+        );
 
         const ticketData = data.tickets || [];
 
-        count.textContent =
-            scope === "mine"
-                ? ticketData.length + " / 20"
-                : ticketData.length + " TICKETS";
+        tickets = ticketData.map(ticket => ({
+            id: ticket.ticket_number,
+            amount: ticket.bet_amount,
+            numbers: ticket.numbers
+        }));
+
+        document.getElementById("ticketCount").textContent =
+            tickets.length + " / " + MAX_TICKETS;
 
         container.innerHTML = "";
 
         if (ticketData.length === 0) {
             container.innerHTML =
-                '<p class="empty-tickets">No tickets found in this round.</p>';
+                '<p class="empty-tickets">Your tickets will appear here.</p>';
             return;
-        }
-
-        if (scope === "mine") {
-            tickets = ticketData.map(ticket => ({
-                id: ticket.ticket_number,
-                amount: ticket.bet_amount,
-                numbers: ticket.numbers
-            }));
         }
 
         ticketData.forEach(ticket => {
@@ -1035,43 +1050,26 @@ async function loadTicketsForFilter() {
             card.className = "ticket-card";
 
             const heading = document.createElement("h3");
-            heading.textContent =
-                "TICKET #" + ticket.ticket_number;
-
-            const player = document.createElement("p");
-            player.textContent =
-                "Player: " + (ticket.player_name || "Player");
+            heading.textContent = "TICKET #" + ticket.ticket_number;
 
             const amount = document.createElement("p");
-            amount.textContent =
-                "Bet: " + ticket.bet_amount + " POINTS";
+            amount.textContent = "Bet: " + ticket.bet_amount + " POINTS";
 
             const numbers = document.createElement("p");
-            numbers.textContent =
-                "Numbers: " + ticket.numbers.join(", ");
+            numbers.textContent = "Numbers: " + ticket.numbers.join(", ");
 
-            const status = document.createElement("span");
-            status.className = "ticket-status";
-            status.textContent = "WAITING";
-
-            card.append(
-                heading,
-                player,
-                amount,
-                numbers,
-                status
-            );
-
+            card.append(heading, amount, numbers);
             container.appendChild(card);
         });
 
     } catch (error) {
-        console.error("Ticket loading:", error);
+        console.error("My tickets loading:", error);
 
         container.innerHTML =
-            '<p class="empty-tickets">Unable to load tickets. Please try again.</p>';
+            '<p class="empty-tickets">Unable to load tickets.</p>';
     }
 }
+
 
 /* CONFIGURATION */
 const MAX_SELECTION = 10;
@@ -1140,41 +1138,40 @@ createDrawSlots();
 /* DISPLAY TICKETS IN DRAWING ROOM */
 function renderDrawingTickets(ticketList, drawnSet = new Set()) {
 
-    const container = document.getElementById('drawTicketList');
+    const container = document.getElementById("drawTicketList");
 
-    container.innerHTML = '';
+    container.innerHTML = "";
 
     if (ticketList.length === 0) {
-
         container.innerHTML =
             '<p class="empty-tickets">No tickets in this round.</p>';
-
         return;
     }
 
     ticketList.forEach(ticket => {
 
-        const card = document.createElement('div');
-        card.className = 'draw-ticket-card';
+        const card = document.createElement("div");
+        card.className = "draw-ticket-card";
 
-        const heading = document.createElement('h3');
-        heading.textContent = `TICKET #${ticket.id}`;
+        const heading = document.createElement("h3");
+        heading.textContent =
+            "TICKET #" + ticket.id + " — " + ticket.playerName;
 
-        const amount = document.createElement('p');
-        amount.textContent = `Bet: ${ticket.amount} ETB`;
+        const amount = document.createElement("p");
+        amount.textContent = "Bet: " + ticket.amount + " POINTS";
 
-        const numbers = document.createElement('div');
-        numbers.style.marginTop = '8px';
+        const numbers = document.createElement("div");
+        numbers.style.marginTop = "8px";
 
         ticket.numbers.forEach(number => {
 
-            const ball = document.createElement('span');
+            const ball = document.createElement("span");
 
-            ball.className = 'ticket-number';
+            ball.className = "ticket-number";
             ball.textContent = number;
 
             if (drawnSet.has(number)) {
-                ball.classList.add('matched');
+                ball.classList.add("matched");
             }
 
             numbers.appendChild(ball);
@@ -1184,13 +1181,10 @@ function renderDrawingTickets(ticketList, drawnSet = new Set()) {
             number => drawnSet.has(number)
         ).length;
 
-        const matches = document.createElement('p');
-        matches.textContent = `MATCHES: ${matchCount}`;
+        const matches = document.createElement("p");
+        matches.textContent = "MATCHES: " + matchCount;
 
-        card.appendChild(heading);
-        card.appendChild(amount);
-        card.appendChild(numbers);
-        card.appendChild(matches);
+        card.append(heading, amount, numbers, matches);
 
         container.appendChild(card);
     });
@@ -1344,6 +1338,7 @@ async function placeBet() {
 
         // Refresh ticket display in background
         loadTicketsForFilter();
+updateTicketCounters();
 
     } catch (error) {
 
@@ -1421,31 +1416,41 @@ function openDrawingRoom() {
 }
 
 /* AUTOMATIC DRAW */
+
 async function finishRound() {
 
     if (roundDrawing) return;
 
     roundDrawing = true;
-
-    timerElement.innerText = 'DRAW...';
-
-    document.getElementById('betButton').disabled = true;
-
-    const roundTickets = tickets.map(ticket => ({
-        ...ticket,
-        numbers: [...ticket.numbers]
-    }));
+    timerElement.innerText = "DRAW...";
+    document.getElementById("betButton").disabled = true;
 
     openDrawingRoom();
 
     try {
 
-        const response = await fetch('/api/draw', {
-            method: 'POST'
+        // GET ALL PLAYERS' TICKETS
+        const ticketResponse = await apiRequest(
+            "/api/tickets?scope=all"
+        );
+
+        const roundTickets = (ticketResponse.tickets || []).map(ticket => ({
+            id: ticket.ticket_number,
+            amount: ticket.bet_amount,
+            numbers: ticket.numbers,
+            playerName:
+                ticket.player_name ||
+                ticket.players?.display_name ||
+                "Player"
+        }));
+
+        // START DRAW
+        const response = await fetch(API_URL + "/api/draw", {
+            method: "POST"
         });
 
         if (!response.ok) {
-            throw new Error('Draw request failed');
+            throw new Error("Draw request failed");
         }
 
         const data = await response.json();
@@ -1461,7 +1466,7 @@ async function finishRound() {
                 number > 80
             )
         ) {
-            throw new Error('Invalid draw results');
+            throw new Error("Invalid draw results");
         }
 
         const drawnNumbers = data.drawn_numbers;
@@ -1469,28 +1474,24 @@ async function finishRound() {
 
         renderDrawingTickets(roundTickets);
 
-        drawStatus.textContent = 'DRAWING NUMBERS...';
+        drawStatus.textContent = "DRAWING NUMBERS...";
 
         const slots = drawnGrid.children;
 
-        /* REVEAL EACH NUMBER ONE BY ONE */
+        // REVEAL NUMBERS ONE BY ONE
         for (let i = 0; i < drawnNumbers.length; i++) {
 
             const number = drawnNumbers[i];
 
-            /* CENTRAL ANIMATED BALL */
-            centralBall.classList.remove('animate');
-
+            centralBall.classList.remove("animate");
             void centralBall.offsetWidth;
 
             centralBall.textContent = number;
-            centralBall.classList.add('animate');
+            centralBall.classList.add("animate");
 
-            /* ADD NUMBER TO DRAWN GRID */
             slots[i].textContent = number;
-            slots[i].classList.add('filled');
+            slots[i].classList.add("filled");
 
-            /* UPDATE PROGRESS */
             const count = i + 1;
 
             drawProgress.textContent =
@@ -1499,27 +1500,26 @@ async function finishRound() {
             progressFill.style.width =
                 `${(count / 20) * 100}%`;
 
-            /* UPDATE MATCHING TICKET NUMBERS */
+            // MARK MATCHING NUMBERS ON ALL TICKETS
             const currentDrawn = new Set(
                 drawnNumbers.slice(0, i + 1)
             );
 
             renderDrawingTickets(roundTickets, currentDrawn);
 
-            /* WAIT BEFORE NEXT NUMBER */
             await wait(NUMBER_DELAY);
         }
 
-        /* DRAW COMPLETED */
-        drawStatus.textContent = 'DRAW COMPLETED!';
+        // DRAW COMPLETED
+        drawStatus.textContent = "DRAW COMPLETED!";
 
-        centralBall.classList.remove('animate');
+        centralBall.classList.remove("animate");
         void centralBall.offsetWidth;
 
-        centralBall.textContent = '✓';
-        centralBall.classList.add('animate');
+        centralBall.textContent = "✓";
+        centralBall.classList.add("animate");
 
-        /* CALCULATE FINAL TICKET MATCHES */
+        // FINAL RESULTS
         const results = roundTickets.map(ticket => ({
             ...ticket,
             matches: ticket.numbers.filter(number =>
@@ -1529,13 +1529,12 @@ async function finishRound() {
 
         displayTicketResults(results);
 
-        /* CLEAR TICKETS FOR NEXT ROUND */
         tickets = [];
         renderTickets();
 
         roundNumber++;
 
-        /* AUTOMATIC RETURN COUNTDOWN */
+        // RETURN COUNTDOWN
         for (let seconds = 5; seconds >= 1; seconds--) {
 
             drawStatus.textContent =
@@ -1546,22 +1545,28 @@ async function finishRound() {
 
         returnToGame();
 
+        // REFRESH TICKET INFORMATION
+        loadTicketsForFilter();
+        updateTicketCounters();
+
     } catch (error) {
 
-        console.error('KENO draw error:', error);
+        console.error("KENO draw error:", error);
 
-        drawStatus.textContent = 'DRAW FAILED';
+        drawStatus.textContent = "DRAW FAILED";
 
-        document.getElementById('drawError').textContent =
-            'Unable to complete the draw. Your tickets have been kept.';
+        document.getElementById("drawError").textContent =
+            "Unable to complete the draw. Your tickets have been kept.";
 
-        document.getElementById('drawError')
-            .classList.remove('hidden');
+        document.getElementById("drawError")
+            .classList.remove("hidden");
 
-        /* Keep the drawing room open so the error is visible */
         roundDrawing = true;
     }
 }
+
+            
+        
 
 /* DISPLAY FINAL MATCH RESULTS */
 function displayTicketResults(results) {
