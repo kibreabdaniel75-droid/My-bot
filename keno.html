@@ -1131,19 +1131,19 @@ function createDrawSlots() {
 }
 
 createDrawSlots();
-
-/* DISPLAY TICKETS IN DRAWING ROOM */
-function renderDrawingTickets(ticketList, drawnSet = new Set()) {
+/* DISPLAY TICKETS ONCE IN DRAWING ROOM */
+function renderDrawingTickets(ticketList) {
 
     const container = document.getElementById("drawTicketList");
-
     container.innerHTML = "";
 
     if (ticketList.length === 0) {
         container.innerHTML =
             '<p class="empty-tickets">No tickets in this round.</p>';
-        return;
+        return new Map();
     }
+
+    const numberElements = new Map();
 
     ticketList.forEach(ticket => {
 
@@ -1167,23 +1167,49 @@ function renderDrawingTickets(ticketList, drawnSet = new Set()) {
             ball.className = "ticket-number";
             ball.textContent = number;
 
-            if (drawnSet.has(number)) {
-                ball.classList.add("matched");
+            numbers.appendChild(ball);
+
+            if (!numberElements.has(number)) {
+                numberElements.set(number, []);
             }
 
-            numbers.appendChild(ball);
+            numberElements.get(number).push({
+                ball: ball,
+                card: card
+            });
         });
 
-        const matchCount = ticket.numbers.filter(
-            number => drawnSet.has(number)
-        ).length;
-
         const matches = document.createElement("p");
-        matches.textContent = "MATCHES: " + matchCount;
+        matches.className = "ticket-match-count";
+        matches.textContent = "MATCHES: 0";
 
         card.append(heading, amount, numbers, matches);
 
         container.appendChild(card);
+    });
+
+    return numberElements;
+}
+    /* UPDATE ONLY THE MATCHING TICKET NUMBERS */
+function updateDrawnTicketNumber(number, numberElements) {
+
+    const matchingElements = numberElements.get(number);
+
+    if (!matchingElements) return;
+
+    matchingElements.forEach(item => {
+
+        if (item.ball.classList.contains("matched")) return;
+
+        item.ball.classList.add("matched");
+
+        const matchLabel =
+            item.card.querySelector(".ticket-match-count");
+
+        const currentCount =
+            Number(matchLabel.textContent.replace("MATCHES: ", ""));
+
+        matchLabel.textContent = "MATCHES: " + (currentCount + 1);
     });
 }
 
@@ -1466,10 +1492,9 @@ async function finishRound() {
             throw new Error("Invalid draw results");
         }
 
-        const drawnNumbers = data.drawn_numbers;
-        const drawnSet = new Set(drawnNumbers);
+       const drawnNumbers = data.drawn_numbers;
 
-        renderDrawingTickets(roundTickets);
+const numberElements = renderDrawingTickets(roundTickets); 
 
         drawStatus.textContent = "DRAWING NUMBERS...";
 
@@ -1497,13 +1522,8 @@ async function finishRound() {
             progressFill.style.width =
                 `${(count / 20) * 100}%`;
 
-            // MARK MATCHING NUMBERS ON ALL TICKETS
-            const currentDrawn = new Set(
-                drawnNumbers.slice(0, i + 1)
-            );
-
-            renderDrawingTickets(roundTickets, currentDrawn);
-
+           // HIGHLIGHT MATCHING NUMBERS WITHOUT REBUILDING TICKETS
+updateDrawnTicketNumber(number, numberElements);
             await wait(NUMBER_DELAY);
         }
 
