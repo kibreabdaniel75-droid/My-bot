@@ -868,7 +868,8 @@ body {
 
     <!-- DRAWN NUMBERS -->
     <div class="drawn-grid" id="drawnGrid"></div>
-
+<div class="draw-error hidden" id="drawError"></div>
+    
     <!-- MY TICKETS INSIDE DRAWING ROOM -->
     <div class="draw-ticket-section">
 <!-- DRAWING ROOM NAVIGATION -->
@@ -1093,7 +1094,6 @@ const drawnGrid = document.getElementById('drawnGrid');
 const drawStatus = document.getElementById('drawStatus');
 const drawProgress = document.getElementById('drawProgress');
 const progressFill = document.getElementById('progressFill');
-const drawResults = document.getElementById('drawResults');
 
 /* WAIT FUNCTION */
 function wait(milliseconds) {
@@ -1428,10 +1428,7 @@ function openDrawingRoom() {
     drawProgress.textContent = '0 / 20 NUMBERS DRAWN';
     progressFill.style.width = '0%';
 
-    drawResults.innerHTML = '';
-    drawResults.classList.add('hidden');
 
-    document.getElementById('drawError').classList.add('hidden');
 
     createDrawSlots();
 
@@ -1565,62 +1562,6 @@ updateDrawnTicketNumber(number, numberElements);
 
         roundDrawing = true;
     }
-}
-
-            
-        
-
-/* DISPLAY FINAL MATCH RESULTS */
-function displayTicketResults(results) {
-
-    drawResults.innerHTML = '';
-
-    const title = document.createElement('h2');
-    title.textContent = 'TICKET MATCH RESULTS';
-
-    drawResults.appendChild(title);
-
-    if (results.length === 0) {
-
-        const empty = document.createElement('p');
-
-        empty.className = 'empty-tickets';
-        empty.textContent = 'No tickets were placed in this round.';
-
-        drawResults.appendChild(empty);
-
-    } else {
-
-        results.forEach(ticket => {
-
-            const item = document.createElement('div');
-            item.className = 'round-ticket-result';
-
-            const heading = document.createElement('strong');
-            heading.textContent = `TICKET #${ticket.id}`;
-
-            const matchInfo = document.createElement('p');
-            matchInfo.textContent =
-                `${ticket.matches.length} MATCHES`;
-
-            const matchedNumbers = document.createElement('p');
-            matchedNumbers.textContent =
-                `Matched numbers: ${ticket.matches.join(', ') || 'None'}`;
-
-            const betInfo = document.createElement('p');
-            betInfo.textContent =
-                `Bet: ${ticket.amount} ETB`;
-
-            item.appendChild(heading);
-            item.appendChild(matchInfo);
-            item.appendChild(matchedNumbers);
-            item.appendChild(betInfo);
-
-            drawResults.appendChild(item);
-        });
-    }
-
-    drawResults.classList.remove('hidden');
 }
 
 /* RETURN TO GAME */
