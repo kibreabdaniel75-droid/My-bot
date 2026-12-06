@@ -700,19 +700,22 @@ body {
 /* DRAWING ROOM BOTTOM NAV */
 .draw-bottom-nav {
     display: flex;
-    justify-content: space-around;
-    padding: 16px 2px;
-    margin-top: 15px;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 5px;
+    margin: 15px 0;
     border-top: 1px solid #51400b;
+    border-bottom: 1px solid #51400b;
     background: #080808;
     color: #FFD700;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: bold;
-    position: sticky;
-    bottom: 0;
+    overflow-x: auto;
+    white-space: nowrap;
 }
 
 .draw-bottom-nav span {
+    flex: 0 0 auto;
     text-align: center;
 }
 
@@ -868,7 +871,14 @@ body {
 
     <!-- MY TICKETS INSIDE DRAWING ROOM -->
     <div class="draw-ticket-section">
-
+<!-- DRAWING ROOM NAVIGATION -->
+<div class="draw-bottom-nav">
+    <span>▶ GAME</span>
+    <span>⟲ HISTORY</span>
+    <span>✓ RESULTS</span>
+    <span>📊 STATISTICS</span>
+    <span>🏆 LEADERSHIP</span>
+</div>
     <div class="ticket-stats">
         <div class="ticket-stat">
             ALL <span id="drawAllCount">0</span>
@@ -886,19 +896,6 @@ body {
     <h2>ALL TICKETS</h2>
 
     <div id="drawTicketList"></div>
-    </div>
-
-    <!-- MATCH RESULTS -->
-    <div class="draw-results hidden" id="drawResults"></div>
-
-    <div class="draw-error hidden" id="drawError"></div>
-
-    <!-- BOTTOM NAVIGATION -->
-    <div class="draw-bottom-nav">
-        <span>▶ GAME</span>
-        <span>⟲ HISTORY</span>
-        <span>✓ RESULTS</span>
-        <span>📊 STATISTICS</span>
     </div>
 
 </div>
@@ -1518,21 +1515,6 @@ async function finishRound() {
 
         centralBall.textContent = "✓";
         centralBall.classList.add("animate");
-
-        // FINAL RESULTS
-        const results = roundTickets.map(ticket => ({
-            ...ticket,
-            matches: ticket.numbers.filter(number =>
-                drawnSet.has(number)
-            )
-        }));
-
-        displayTicketResults(results);
-
-        tickets = [];
-        renderTickets();
-
-        roundNumber++;
 
         // RETURN COUNTDOWN
         for (let seconds = 5; seconds >= 1; seconds--) {
