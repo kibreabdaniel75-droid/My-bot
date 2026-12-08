@@ -396,6 +396,74 @@ body {
     padding: 20px 5px;
 }
 
+/* HISTORY SCREEN */
+.history-screen {
+    min-height: 100vh;
+    padding: 15px;
+    background: #0a0a0a;
+}
+
+.history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0 18px;
+    border-bottom: 1px solid #51400b;
+    margin-bottom: 15px;
+}
+
+.history-header h2 {
+    color: #FFD700;
+    font-size: 22px;
+}
+
+.history-back {
+    background: #222;
+    color: #FFD700;
+    border: 1px solid #806500;
+    padding: 9px 14px;
+    border-radius: 5px;
+    font-weight: bold;
+}
+
+.history-round {
+    background: #171717;
+    border: 1px solid #51400b;
+    border-radius: 8px;
+    padding: 13px;
+    margin-bottom: 12px;
+}
+
+.history-round h3 {
+    color: #FFD700;
+    margin-bottom: 10px;
+}
+
+.history-round p {
+    color: #ddd;
+    font-size: 13px;
+    margin-top: 8px;
+    overflow-wrap: anywhere;
+}
+
+.history-ticket {
+    background: #242424;
+    border-radius: 6px;
+    padding: 10px;
+    margin-top: 10px;
+}
+
+.history-ticket strong {
+    color: #FFD700;
+}
+
+.history-message {
+    color: #999;
+    text-align: center;
+    padding: 25px 5px;
+}
+
+    
 /* =================================
    FULL SCREEN DRAWING ROOM
 ================================= */
@@ -791,13 +859,13 @@ body {
 
         </div>
 
-        <div class="bottom-nav">
-            <div class="nav-item">▶ GAME</div>
-            <div class="nav-item inactive">⟲ HISTORY</div>
-            <div class="nav-item inactive">✓ RESULTS</div>
-            <div class="nav-item inactive">📊 STATISTICS</div>
-        </div>
-
+        
+<div class="bottom-nav">
+    <div class="nav-item" onclick="closeHistory()">▶ GAME</div>
+    <div class="nav-item" onclick="openHistory()">⟲ HISTORY</div>
+    <div class="nav-item inactive">✓ RESULTS</div>
+    <div class="nav-item inactive">📊 STATISTICS</div>
+</div>
     </div>
 
     <!-- MAIN GAME MY TICKETS -->
@@ -826,6 +894,25 @@ body {
 <div id="ticketList">
     <p class="empty-tickets">Loading tickets...</p>
 </div>
+
+    
+    </div>
+
+    <!-- HISTORY SCREEN -->
+    <div class="history-screen hidden" id="historyScreen">
+
+        <div class="history-header">
+            <h2>MY HISTORY</h2>
+            <button class="history-back" onclick="closeHistory()">
+                ← BACK
+            </button>
+        </div>
+
+        <p class="history-message" id="historyMessage">
+            Loading your history...
+        </p>
+
+        <div id="historyList"></div>
 
     </div>
 
@@ -1068,6 +1155,105 @@ async function loadTicketsForFilter() {
     }
 }
 
+
+/* PERSONAL HISTORY */
+
+async function openHistory() {
+
+    document.getElementById("gameScreen").classList.add("hidden");
+    document.getElementById("ticketsSection").classList.add("hidden");
+    document.getElementById("drawingRoom").classList.add("hidden");
+
+    const historyScreen = document.getElementById("historyScreen");
+    const historyList = document.getElementById("historyList");
+    const historyMessage = document.getElementById("historyMessage");
+
+    historyScreen.classList.remove("hidden");
+    historyList.innerHTML = "";
+    historyMessage.textContent = "Loading your previous 20 rounds...";
+
+    window.scrollTo(0, 0);
+
+    try {
+
+        const data = await apiRequest(
+            "/api/history?player_code=" +
+            encodeURIComponent(playerCode)
+        );
+
+        historyMessage.textContent = "";
+
+        if (!data.rounds || data.rounds.length === 0) {
+            historyMessage.textContent = "No finished rounds found yet.";
+            return;
+        }
+
+        data.rounds.forEach(round => {
+
+            const card = document.createElement("div");
+            card.className = "history-round";
+
+            const heading = document.createElement("h3");
+            heading.textContent = "ROUND " + round.round_number;
+
+            const result = document.createElement("p");
+            result.textContent =
+                "DRAWN NUMBERS: " +
+                (round.drawn_numbers || []).join(", ");
+
+            card.append(heading, result);
+
+            if (!round.tickets || round.tickets.length === 0) {
+
+                const empty = document.createElement("p");
+                empty.textContent = "You didn't place a ticket in this round.";
+                card.appendChild(empty);
+
+            } else {
+
+                round.tickets.forEach(ticket => {
+
+                    const ticketCard = document.createElement("div");
+                    ticketCard.className = "history-ticket";
+
+                    const title = document.createElement("p");
+                    title.textContent = "TICKET #" + ticket.ticket_number;
+title.style.color = "#FFD700";
+title.style.fontWeight = "bold";
+
+                    const amount = document.createElement("p");
+                    amount.textContent =
+                        "Bet: " + ticket.bet_amount + " POINTS";
+
+                    const numbers = document.createElement("p");
+                    numbers.textContent =
+                        "Your numbers: " + ticket.numbers.join(", ");
+
+                    ticketCard.append(title, amount, numbers);
+                    card.appendChild(ticketCard);
+                });
+            }
+
+            historyList.appendChild(card);
+        });
+
+    } catch (error) {
+
+        console.error("History loading:", error);
+        historyMessage.textContent =
+            "Unable to load history. Please try again.";
+    }
+}
+
+function closeHistory() {
+
+    document.getElementById("historyScreen").classList.add("hidden");
+
+    gameScreen.classList.remove("hidden");
+    ticketsSection.classList.remove("hidden");
+
+    window.scrollTo(0, 0);
+}
 
 /* CONFIGURATION */
 const MAX_SELECTION = 10;
