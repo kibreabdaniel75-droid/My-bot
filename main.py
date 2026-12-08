@@ -360,16 +360,22 @@ async def ticket_summary(player_code: str):
     }
 
 
-# TEMPORARY DRAW ENDPOINT
-# Shared drawing will be connected in a later step.
+
+# SAVED DRAW ENDPOINT
 
 @app.post("/api/draw")
 async def draw():
-    numbers = secrets.SystemRandom().sample(
-        range(1, 81), 20
+    result = await supabase_request(
+        "POST",
+        "rpc/complete_demo_round",
+        json={}
     )
 
-    return {
-        "success": True,
-        "drawn_numbers": numbers
-    }
+    if not isinstance(result, dict) or not result.get("success"):
+        raise HTTPException(
+            status_code=400,
+            detail="Unable to complete round"
+        )
+
+    return result
+
