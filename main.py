@@ -360,6 +360,93 @@ async def ticket_summary(player_code: str):
     }
 
 
+# GET PERSONAL HISTORY - PREVIOUS 20 ROUNDS
+
+@app.get("/api/history")
+async def get_history(player_code: str):
+
+    # Find the player
+    players = await supabase_request(
+        "GET",
+        "players",
+        params={
+            "select": "id,player_code,display_name",
+            "player_code": f"eq.{player_code}",
+            "limit": "1"
+        }
+    )
+
+    if not players:
+        return {
+            "success": True,
+            "rounds": []
+        }
+
+    player_id = players[0]["id"]
+
+    # Get the latest 20 finished rounds
+    rounds = await supabase_request(
+        "GET",
+        "game_rounds",
+        params={
+            "select": "id,round_number,status,drawn_numbers,starts_at,ends_at",
+            "status": "eq.finished",
+            "drawn_numbers": "not.is.null",
+            "order": "round_number.desc",
+            "limit": "20"
+        }
+    )
+
+    if not rounds:
+        return {
+            "success": True,
+            "rounds": []
+        }
+
+    # Get only this player's tickets in those rounds
+    round_ids = [str(round["id"]) for round in rounds]
+
+    tickets = await supabase_request(
+        "GET",
+        "tickets",
+        params={
+            "select": "id,round_id,ticket_number,numbers,bet_amount,created_at",
+            "player_id": f"eq.{player_id}",
+            "round_id": f"in.({','.join(round_ids)})",
+            "order": "created_at.desc"
+        }
+    )
+
+    # Group tickets by round
+    history = []
+
+    for round_data in rounds:
+        round_tickets = [
+            {
+                "id": ticket["id"],
+                "ticket_number": ticket["ticket_number"],
+                "numbers": ticket["numbers"],
+                "bet_amount": ticket["bet_amount"],
+                "created_at": ticket["created_at"]
+            }
+            for ticket in tickets
+            if ticket["round_id"] == round_data["id"]
+        ]
+
+        history.append({
+            "round_id": round_data["id"],
+            "round_number": round_data["round_number"],
+            "status": round_data["status"],
+            "drawn_numbers": round_data["drawn_numbers"],
+            "tickets": round_tickets
+        })
+
+    return {
+        "success": True,
+        "total_rounds": len(history),
+        "rounds": history
+    }
+
 
 # SAVED DRAW ENDPOINT
 
