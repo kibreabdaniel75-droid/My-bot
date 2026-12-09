@@ -861,10 +861,11 @@ body {
 
         
 <div class="bottom-nav">
-    <div class="nav-item" onclick="closeHistory()">▶ GAME</div>
-    <div class="nav-item" onclick="openHistory()">⟲ HISTORY</div>
-    <div class="nav-item inactive">✓ RESULTS</div>
-    <div class="nav-item inactive">📊 STATISTICS</div>
+    <div class="nav-item active" id="gameTab" onclick="showTab('game')">▶ GAME</div>
+    <div class="nav-item" id="historyTab" onclick="showTab('history')">⟲ HISTORY</div>
+    <div class="nav-item" id="resultsTab" onclick="showTab('results')">✓ RESULTS</div>
+    <div class="nav-item" id="statisticsTab" onclick="showTab('statistics')">📊 STATISTICS</div>
+    <div class="nav-item" id="leadershipTab" onclick="showTab('leadership')">🏆 LEADERSHIP</div>
 </div>
     </div>
 
@@ -960,12 +961,12 @@ body {
     <!-- MY TICKETS INSIDE DRAWING ROOM -->
     <div class="draw-ticket-section">
 <!-- DRAWING ROOM NAVIGATION -->
-<div class="draw-bottom-nav">
-    <span>▶ GAME</span>
-    <span>⟲ HISTORY</span>
-    <span>✓ RESULTS</span>
-    <span>📊 STATISTICS</span>
-    <span>🏆 LEADERSHIP</span>
+<div class="bottom-nav">
+    <div class="nav-item active" onclick="showTab('game')">▶ GAME</div>
+    <div class="nav-item" onclick="showTab('history')">⟲ HISTORY</div>
+    <div class="nav-item" onclick="showTab('results')">✓ RESULTS</div>
+    <div class="nav-item" onclick="showTab('statistics')">📊 STATISTICS</div>
+    <div class="nav-item" onclick="showTab('leadership')">🏆 LEADERSHIP</div>
 </div>
     <div class="ticket-stats">
         <div class="ticket-stat">
