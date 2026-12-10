@@ -907,9 +907,7 @@ body {
 
         <div class="history-header">
             <h2>MY HISTORY</h2>
-            <button class="history-back" onclick="closeHistory()">
-                ← BACK
-            </button>
+            
         </div>
 
         <p class="history-message" id="historyMessage">
@@ -985,10 +983,26 @@ body {
         </div>
     </div>
 
+    <div id="drawGameContent">
+
     <h2>ALL TICKETS</h2>
 
     <div id="drawTicketList"></div>
-    </div>
+
+</div>
+
+<div id="drawHistoryContent" class="hidden">
+
+    <h2>MY HISTORY</h2>
+
+    <p class="history-message" id="drawHistoryMessage">
+        Loading your history...
+    </p>
+
+    <div id="drawHistoryList"></div>
+
+</div>
+    
 
 </div>
 
@@ -1161,26 +1175,15 @@ async function loadTicketsForFilter() {
 
 
 /* PERSONAL HISTORY */
+async function loadHistoryInto(listId, messageId) {
 
+    const historyList = document.getElementById(listId);
+    const historyMessage = document.getElementById(messageId);
 
-async function openHistory() {
-
-    // Keep the number-selection screen and navigation visible
-    gameScreen.classList.remove("hidden");
-
-    // Hide only the tickets section
-    ticketsSection.classList.add("hidden");
-
-    const historyScreen = document.getElementById("historyScreen");
-    const historyList = document.getElementById("historyList");
-    const historyMessage = document.getElementById("historyMessage");
-
-    historyScreen.classList.remove("hidden");
     historyList.innerHTML = "";
     historyMessage.textContent = "Loading your previous 20 rounds...";
 
     try {
-
         const data = await apiRequest(
             "/api/history?player_code=" +
             encodeURIComponent(playerCode)
@@ -1195,17 +1198,14 @@ async function openHistory() {
 
         data.rounds.forEach(round => {
 
+            if (!round.tickets || round.tickets.length === 0) return;
+
             const card = document.createElement("div");
             card.className = "history-round";
 
             const heading = document.createElement("h3");
             heading.textContent = "ROUND " + round.round_number;
-
-           card.appendChild(heading); 
-
-            if (!round.tickets || round.tickets.length === 0) {
-                return;
-            }
+            card.appendChild(heading);
 
             round.tickets.forEach(ticket => {
 
@@ -1218,8 +1218,7 @@ async function openHistory() {
                 title.style.fontWeight = "bold";
 
                 const amount = document.createElement("p");
-                amount.textContent =
-                    "Bet: " + ticket.bet_amount + " POINTS";
+                amount.textContent = "Bet: " + ticket.bet_amount + " POINTS";
 
                 const numbers = document.createElement("p");
                 numbers.textContent =
@@ -1233,16 +1232,27 @@ async function openHistory() {
         });
 
         if (!historyList.children.length) {
-            historyMessage.textContent = "You haven't placed any tickets yet.";
+            historyMessage.textContent =
+                "You haven't placed any tickets yet.";
         }
 
     } catch (error) {
-
         console.error("History loading:", error);
         historyMessage.textContent =
             "Unable to load history. Please try again.";
     }
-}
+    }
+
+async function openHistory() {
+
+    gameScreen.classList.remove("hidden");
+    ticketsSection.classList.add("hidden");
+
+    document.getElementById("historyScreen")
+        .classList.remove("hidden");
+
+    await loadHistoryInto("historyList", "historyMessage");
+    }
 
 function closeHistory() {
 
@@ -1251,6 +1261,7 @@ function closeHistory() {
     gameScreen.classList.remove("hidden");
     ticketsSection.classList.remove("hidden");
 }
+
 
 
 function showTab(tab) {
@@ -1275,20 +1286,46 @@ function showTab(tab) {
         });
     });
 
-    if (tab === 'game') {
+    const drawingRoom = document.getElementById("drawingRoom");
+    const inDrawingRoom = !drawingRoom.classList.contains("hidden");
 
-        document.getElementById("historyScreen").classList.add("hidden");
-        ticketsSection.classList.remove("hidden");
+    if (inDrawingRoom) {
 
-    } else if (tab === 'history') {
+        const gameContent = document.getElementById("drawGameContent");
+        const historyContent = document.getElementById("drawHistoryContent");
 
-        openHistory();
+        if (tab === 'game') {
+            gameContent.classList.remove("hidden");
+            historyContent.classList.add("hidden");
+
+        } else if (tab === 'history') {
+            gameContent.classList.add("hidden");
+            historyContent.classList.remove("hidden");
+
+            loadHistoryInto(
+                "drawHistoryList",
+                "drawHistoryMessage"
+            );
+
+        } else {
+            alert(tab.toUpperCase() + ' is coming soon!');
+        }
 
     } else {
 
-        alert(tab.toUpperCase() + ' is coming soon!');
+        if (tab === 'game') {
+            document.getElementById("historyScreen").classList.add("hidden");
+            ticketsSection.classList.remove("hidden");
+
+        } else if (tab === 'history') {
+            openHistory();
+
+        } else {
+            alert(tab.toUpperCase() + ' is coming soon!');
+        }
     }
 }
+
 
 /* CONFIGURATION */
 const MAX_SELECTION = 10;
