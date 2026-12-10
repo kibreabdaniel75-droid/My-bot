@@ -1162,11 +1162,14 @@ async function loadTicketsForFilter() {
 
 /* PERSONAL HISTORY */
 
+
 async function openHistory() {
 
-    document.getElementById("gameScreen").classList.add("hidden");
-    document.getElementById("ticketsSection").classList.add("hidden");
-    document.getElementById("drawingRoom").classList.add("hidden");
+    // Keep the number-selection screen and navigation visible
+    gameScreen.classList.remove("hidden");
+
+    // Hide only the tickets section
+    ticketsSection.classList.add("hidden");
 
     const historyScreen = document.getElementById("historyScreen");
     const historyList = document.getElementById("historyList");
@@ -1175,8 +1178,6 @@ async function openHistory() {
     historyScreen.classList.remove("hidden");
     historyList.innerHTML = "";
     historyMessage.textContent = "Loading your previous 20 rounds...";
-
-    window.scrollTo(0, 0);
 
     try {
 
@@ -1200,46 +1201,40 @@ async function openHistory() {
             const heading = document.createElement("h3");
             heading.textContent = "ROUND " + round.round_number;
 
-            const result = document.createElement("p");
-            result.textContent =
-                "DRAWN NUMBERS: " +
-                (round.drawn_numbers || []).join(", ");
-
-            card.append(heading, result);
+           card.appendChild(heading); 
 
             if (!round.tickets || round.tickets.length === 0) {
-
-                const empty = document.createElement("p");
-                empty.textContent = "You didn't place a ticket in this round.";
-                card.appendChild(empty);
-
-            } else {
-
-                round.tickets.forEach(ticket => {
-
-                    const ticketCard = document.createElement("div");
-                    ticketCard.className = "history-ticket";
-
-                    const title = document.createElement("p");
-                    title.textContent = "TICKET #" + ticket.ticket_number;
-title.style.color = "#FFD700";
-title.style.fontWeight = "bold";
-
-                    const amount = document.createElement("p");
-                    amount.textContent =
-                        "Bet: " + ticket.bet_amount + " POINTS";
-
-                    const numbers = document.createElement("p");
-                    numbers.textContent =
-                        "Your numbers: " + ticket.numbers.join(", ");
-
-                    ticketCard.append(title, amount, numbers);
-                    card.appendChild(ticketCard);
-                });
+                return;
             }
+
+            round.tickets.forEach(ticket => {
+
+                const ticketCard = document.createElement("div");
+                ticketCard.className = "history-ticket";
+
+                const title = document.createElement("p");
+                title.textContent = "TICKET #" + ticket.ticket_number;
+                title.style.color = "#FFD700";
+                title.style.fontWeight = "bold";
+
+                const amount = document.createElement("p");
+                amount.textContent =
+                    "Bet: " + ticket.bet_amount + " POINTS";
+
+                const numbers = document.createElement("p");
+                numbers.textContent =
+                    "Your numbers: " + ticket.numbers.join(", ");
+
+                ticketCard.append(title, amount, numbers);
+                card.appendChild(ticketCard);
+            });
 
             historyList.appendChild(card);
         });
+
+        if (!historyList.children.length) {
+            historyMessage.textContent = "You haven't placed any tickets yet.";
+        }
 
     } catch (error) {
 
@@ -1255,10 +1250,11 @@ function closeHistory() {
 
     gameScreen.classList.remove("hidden");
     ticketsSection.classList.remove("hidden");
-
-    window.scrollTo(0, 0);
 }
+
+
 function showTab(tab) {
+
     document.querySelectorAll('.bottom-nav .nav-item').forEach(item => {
         item.classList.remove('active');
     });
@@ -1280,14 +1276,20 @@ function showTab(tab) {
     });
 
     if (tab === 'game') {
-        drawingRoom.classList.add('hidden');
-        closeHistory();
+
+        document.getElementById("historyScreen").classList.add("hidden");
+        ticketsSection.classList.remove("hidden");
+
     } else if (tab === 'history') {
+
         openHistory();
+
     } else {
+
         alert(tab.toUpperCase() + ' is coming soon!');
     }
-    }
+}
+
 /* CONFIGURATION */
 const MAX_SELECTION = 10;
 const MAX_TICKETS = 20;
