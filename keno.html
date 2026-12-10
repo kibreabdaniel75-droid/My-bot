@@ -1691,7 +1691,11 @@ function openDrawingRoom() {
     createDrawSlots();
 
 // Prevent phone/browser Back from leaving drawing room
-history.pushState({ drawingRoom: true }, "", location.href);
+window.history.pushState(
+    { bunaKenoDrawing: true },
+    "",
+    window.location.href
+);
 
 window.onpopstate = function () {
 
