@@ -274,7 +274,10 @@ body {
 .nav-item.inactive {
     color: #666;
 }
-
+.nav-item.active {
+    color: #fff;
+    font-weight: bold;
+}
 /* TICKET FILTERS */
 .ticket-filters {
     display: flex;
@@ -1255,7 +1258,36 @@ function closeHistory() {
 
     window.scrollTo(0, 0);
 }
+function showTab(tab) {
+    document.querySelectorAll('.bottom-nav .nav-item').forEach(item => {
+        item.classList.remove('active');
+    });
 
+    const labels = {
+        game: '▶ GAME',
+        history: '⟲ HISTORY',
+        results: '✓ RESULTS',
+        statistics: '📊 STATISTICS',
+        leadership: '🏆 LEADERSHIP'
+    };
+
+    document.querySelectorAll('.bottom-nav').forEach(nav => {
+        nav.querySelectorAll('.nav-item').forEach(item => {
+            if (item.textContent.trim() === labels[tab]) {
+                item.classList.add('active');
+            }
+        });
+    });
+
+    if (tab === 'game') {
+        drawingRoom.classList.add('hidden');
+        closeHistory();
+    } else if (tab === 'history') {
+        openHistory();
+    } else {
+        alert(tab.toUpperCase() + ' is coming soon!');
+    }
+    }
 /* CONFIGURATION */
 const MAX_SELECTION = 10;
 const MAX_TICKETS = 20;
