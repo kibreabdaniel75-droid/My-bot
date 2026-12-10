@@ -1690,7 +1690,24 @@ function openDrawingRoom() {
 
     createDrawSlots();
 
-    window.scrollTo(0, 0);
+// Prevent phone/browser Back from leaving drawing room
+history.pushState({ drawingRoom: true }, "", location.href);
+
+window.onpopstate = function () {
+
+    if (!drawingRoom.classList.contains('hidden')) {
+
+        history.pushState(
+            { drawingRoom: true },
+            "",
+            location.href
+        );
+
+    }
+
+};
+
+window.scrollTo(0, 0);
 }
 
 /* AUTOMATIC DRAW */
