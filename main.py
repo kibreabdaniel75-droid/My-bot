@@ -10,7 +10,21 @@ import os
 import httpx
 
 app = FastAPI(title="Buna KENO API")
+http_client = None
 
+
+@app.on_event("startup")
+async def startup_event():
+    global http_client
+    http_client = httpx.AsyncClient(timeout=20.0)
+
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    global http_client
+    if http_client:
+        await http_client.aclose()
+        http_client = None
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -35,6 +49,7 @@ def get_supabase_settings():
     return url.rstrip("/"), key
 
 
+
 async def supabase_request(method, path, **kwargs):
     url, key = get_supabase_settings()
 
@@ -44,13 +59,12 @@ async def supabase_request(method, path, **kwargs):
         "Authorization": f"Bearer {key}"
     })
 
-    async with httpx.AsyncClient(timeout=20.0) as client:
-        response = await client.request(
-            method,
-            f"{url}/rest/v1/{path}",
-            headers=headers,
-            **kwargs
-        )
+    response = await http_client.request(
+        method,
+        f"{url}/rest/v1/{path}",
+        headers=headers,
+        **kwargs
+    )
 
     if response.status_code >= 400:
         raise HTTPException(
@@ -62,6 +76,8 @@ async def supabase_request(method, path, **kwargs):
         return None
 
     return response.json()
+
+
 
 
 async def get_current_round_id():
