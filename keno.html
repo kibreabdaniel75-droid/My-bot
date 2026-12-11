@@ -1728,47 +1728,50 @@ async function finishRound() {
 
     try {
 
-        // GET ALL PLAYERS' TICKETS
-        const ticketResponse = await apiRequest(
-            "/api/tickets?scope=all"
-        );
+      
+// START DRAW FIRST
+const response = await fetch(API_URL + "/api/draw", {
+    method: "POST"
+});
 
-        const roundTickets = (ticketResponse.tickets || []).map(ticket => ({
-            id: ticket.ticket_number,
-            amount: ticket.bet_amount,
-            numbers: ticket.numbers,
-            playerName:
-                ticket.player_name ||
-                ticket.players?.display_name ||
-                "Player"
-        }));
+if (!response.ok) {
+    throw new Error("Draw request failed");
+}
 
-        // START DRAW
-        const response = await fetch(API_URL + "/api/draw", {
-            method: "POST"
-        });
+const data = await response.json();
 
-        if (!response.ok) {
-            throw new Error("Draw request failed");
-        }
+if (
+    !data.success ||
+    !Array.isArray(data.drawn_numbers) ||
+    data.drawn_numbers.length !== 20 ||
+    new Set(data.drawn_numbers).size !== 20 ||
+    data.drawn_numbers.some(number =>
+        !Number.isInteger(number) ||
+        number < 1 ||
+        number > 80
+    )
+) {
+    throw new Error("Invalid draw results");
+}
 
-        const data = await response.json();
+// GET TICKETS FROM THE EXACT ROUND THAT WAS DRAWN
+const ticketResponse = await apiRequest(
+    "/api/tickets?scope=all&round_id=" +
+    encodeURIComponent(data.round_id)
+);
 
-        if (
-            !data.success ||
-            !Array.isArray(data.drawn_numbers) ||
-            data.drawn_numbers.length !== 20 ||
-            new Set(data.drawn_numbers).size !== 20 ||
-            data.drawn_numbers.some(number =>
-                !Number.isInteger(number) ||
-                number < 1 ||
-                number > 80
-            )
-        ) {
-            throw new Error("Invalid draw results");
-        }
+const roundTickets = (ticketResponse.tickets || []).map(ticket => ({
+    id: ticket.ticket_number,
+    amount: ticket.bet_amount,
+    numbers: ticket.numbers,
+    playerName:
+        ticket.player_name ||
+        ticket.players?.display_name ||
+        "Player"
+}));
 
-       const drawnNumbers = data.drawn_numbers;
+const drawnNumbers = data.drawn_numbers;
+
 
 const numberElements = renderDrawingTickets(roundTickets); 
 
