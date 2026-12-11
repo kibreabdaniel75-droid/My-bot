@@ -250,10 +250,12 @@ async def place_ticket(data: TicketRequest):
 
 # GET ALL TICKETS OR ONE PLAYER'S TICKETS
 
+
 @app.get("/api/tickets")
 async def get_tickets(
     scope: str = "all",
-    player_code: Optional[str] = None
+    player_code: Optional[str] = None,
+    round_id: Optional[int] = None
 ):
     if scope not in ["all", "mine"]:
         raise HTTPException(
@@ -267,7 +269,8 @@ async def get_tickets(
             detail="Player code is required"
         )
 
-    round_id = await get_current_round_id()
+    if round_id is None:
+        round_id = await get_current_round_id()
 
     params = {
         "select": "id,ticket_number,bet_amount,numbers,created_at,players(display_name)",
@@ -289,6 +292,7 @@ async def get_tickets(
         if not players:
             return {
                 "success": True,
+                "round_id": round_id,
                 "tickets": []
             }
 
@@ -304,18 +308,19 @@ async def get_tickets(
 
     for row in rows:
         player_data = row.get("players") or {}
-        name = player_data.get("display_name", "Player")
 
         if isinstance(player_data, list):
             name = (
                 player_data[0].get("display_name", "Player")
                 if player_data else "Player"
             )
-
-        if scope == "all":
-            masked_name = name[:1] + "***"
         else:
-            masked_name = name
+            name = player_data.get("display_name", "Player")
+
+        masked_name = (
+            name[:1] + "***"
+            if scope == "all" else name
+        )
 
         tickets.append({
             "id": row["id"],
@@ -331,6 +336,7 @@ async def get_tickets(
         "round_id": round_id,
         "tickets": tickets
     }
+
 
 
 # MY BET SUMMARY
