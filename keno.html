@@ -1690,23 +1690,23 @@ function openDrawingRoom() {
 
     createDrawSlots();
 
-// Prevent phone/browser Back from leaving drawing room
-window.history.pushState(
-    { bunaKenoDrawing: true },
-    "",
-    window.location.href
-);
+// Protect drawing room from Chrome Back navigation
+for (let i = 0; i < 5; i++) {
+    window.history.pushState(
+        { bunaKenoDrawing: true },
+        "",
+        window.location.href
+    );
+}
 
 window.onpopstate = function () {
 
-    if (!drawingRoom.classList.contains('hidden')) {
-
-        history.pushState(
-            { drawingRoom: true },
+    if (!drawingRoom.classList.contains("hidden")) {
+        window.history.pushState(
+            { bunaKenoDrawing: true },
             "",
-            location.href
+            window.location.href
         );
-
     }
 
 };
