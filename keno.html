@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Buna KENO</title>
-
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 * {
     box-sizing: border-box;
@@ -806,7 +806,12 @@ body {
 </head>
 
 <body>
-
+<script>
+const tg = window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+</script>
+    
 <div class="app-container">
 
     <!-- MAIN GAME SCREEN -->
@@ -1027,8 +1032,20 @@ const playerName = "Player";
 let playerReady = false;
 let activeTicketFilter = "all";
 
+
 async function apiRequest(url, options = {}) {
-    const response = await fetch(API_URL + url, options);
+    const initData = window.Telegram?.WebApp?.initData || "";
+
+    const headers = {
+        ...(options.headers || {}),
+        "X-Telegram-Init-Data": initData
+    };
+
+    const response = await fetch(API_URL + url, {
+        ...options,
+        headers
+    });
+
     const data = await response.json();
 
     if (!response.ok) {
@@ -1039,6 +1056,7 @@ async function apiRequest(url, options = {}) {
 
     return data;
 }
+
 
 async function initializePlayer() {
     try {
