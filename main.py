@@ -95,8 +95,10 @@ async def get_current_round_id():
 
     return int(result)
 
+
 async def verify_telegram_user(init_data: str):
-        print("TELEGRAM INIT DATA LENGTH:", len(init_data or ""))
+    print("TELEGRAM INIT DATA LENGTH:", len(init_data or ""))
+
     bot_token = os.getenv("BOT_TOKEN")
 
     if not bot_token:
@@ -155,6 +157,7 @@ async def verify_telegram_user(init_data: str):
             status_code=401,
             detail="Telegram verification failed. Reopen the game."
         )
+
 
 async def wallet_request(method, path, **kwargs):
     url = os.getenv("WALLET_SUPABASE_URL")
