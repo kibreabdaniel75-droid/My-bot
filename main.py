@@ -324,7 +324,6 @@ async def database_test():
 
 # REGISTER PLAYER
 
-
 @app.post("/api/player/register")
 async def register_player(
     data: PlayerRequest,
@@ -333,6 +332,7 @@ async def register_player(
     telegram_id = wallet["telegram_id"]
     wallet_player_id = wallet["player"]["id"]
 
+    # First, find an existing player linked to this Telegram account
     existing = await supabase_request(
         "GET",
         "players",
@@ -345,29 +345,69 @@ async def register_player(
 
     if existing:
         player = existing[0]
-    else:
-        player_name = (
-            wallet["player"].get("telegram_name") or "Player"
-        )
 
-        created = await supabase_request(
-            "POST",
+    else:
+        # Check whether the old browser player code already exists
+        old_player = await supabase_request(
+            "GET",
             "players",
-            headers={"Prefer": "return=representation"},
-            json={
-                "player_code": data.player_code,
-                "display_name": player_name,
-                "telegram_id": telegram_id,
-                "wallet_player_id": wallet_player_id
+            params={
+                "select": "*",
+                "player_code": f"eq.{data.player_code}",
+                "limit": "1"
             }
         )
 
-        player = created[0] if created else None
+        if old_player:
+            player = old_player[0]
+
+            # Never attach another Telegram account's player
+            if player.get("telegram_id") not in (None, telegram_id):
+                raise HTTPException(
+                    status_code=409,
+                    detail="This player code belongs to another account"
+                )
+
+            updated = await supabase_request(
+                "PATCH",
+                "players",
+                params={
+                    "id": f"eq.{player['id']}"
+                },
+                headers={"Prefer": "return=representation"},
+                json={
+                    "telegram_id": telegram_id,
+                    "wallet_player_id": wallet_player_id,
+                    "display_name": wallet["player"].get(
+                        "telegram_name"
+                    ) or "Player"
+                }
+            )
+
+            player = updated[0] if updated else player
+
+        else:
+            created = await supabase_request(
+                "POST",
+                "players",
+                headers={"Prefer": "return=representation"},
+                json={
+                    "player_code": data.player_code,
+                    "display_name": wallet["player"].get(
+                        "telegram_name"
+                    ) or "Player",
+                    "telegram_id": telegram_id,
+                    "wallet_player_id": wallet_player_id
+                }
+            )
+
+            player = created[0] if created else None
 
     return {
         "success": True,
         "player": player
     }
+
 
 
 
