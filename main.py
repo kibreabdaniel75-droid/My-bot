@@ -96,6 +96,7 @@ async def get_current_round_id():
     return int(result)
 
 async def verify_telegram_user(init_data: str):
+        print("TELEGRAM INIT DATA LENGTH:", len(init_data or ""))
     bot_token = os.getenv("BOT_TOKEN")
 
     if not bot_token:
