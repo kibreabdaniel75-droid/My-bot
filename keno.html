@@ -1033,6 +1033,7 @@ let playerReady = false;
 let activeTicketFilter = "all";
 
 
+
 async function apiRequest(url, options = {}) {
     const initData = window.Telegram?.WebApp?.initData || "";
 
@@ -1056,7 +1057,6 @@ async function apiRequest(url, options = {}) {
 
     return data;
 }
-
 
 async function initializePlayer() {
     try {
