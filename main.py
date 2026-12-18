@@ -8,6 +8,12 @@ from typing import List, Optional
 import secrets
 import os
 import httpx
+import json
+import hmac
+import hashlib
+import time
+from urllib.parse import parse_qsl
+from fastapi import Header, Depends
 
 app = FastAPI(title="Buna KENO API")
 http_client = None
@@ -89,6 +95,155 @@ async def get_current_round_id():
 
     return int(result)
 
+async def verify_telegram_user(init_data: str):
+    bot_token = os.getenv("BOT_TOKEN")
+
+    if not bot_token:
+        raise HTTPException(
+            status_code=500,
+            detail="BOT_TOKEN is missing"
+        )
+
+    if not init_data:
+        raise HTTPException(
+            status_code=401,
+            detail="Open Buna KENO through Telegram"
+        )
+
+    try:
+        parsed = dict(parse_qsl(init_data, keep_blank_values=True))
+        received_hash = parsed.pop("hash", None)
+
+        if not received_hash:
+            raise ValueError("Missing Telegram hash")
+
+        data_check_string = "\n".join(
+            f"{key}={value}"
+            for key, value in sorted(parsed.items())
+        )
+
+        secret_key = hmac.new(
+            b"WebAppData",
+            bot_token.encode(),
+            hashlib.sha256
+        ).digest()
+
+        calculated_hash = hmac.new(
+            secret_key,
+            data_check_string.encode(),
+            hashlib.sha256
+        ).hexdigest()
+
+        if not hmac.compare_digest(calculated_hash, received_hash):
+            raise ValueError("Invalid Telegram signature")
+
+        auth_date = int(parsed.get("auth_date", "0"))
+
+        if abs(time.time() - auth_date) > 86400:
+            raise ValueError("Telegram session expired")
+
+        user = json.loads(parsed["user"])
+
+        if not user.get("id"):
+            raise ValueError("Telegram user ID missing")
+
+        return user
+
+    except Exception:
+        raise HTTPException(
+            status_code=401,
+            detail="Telegram verification failed. Reopen the game."
+        )
+
+async def wallet_request(method, path, **kwargs):
+    url = os.getenv("WALLET_SUPABASE_URL")
+    key = os.getenv("WALLET_SUPABASE_SECRET_KEY")
+
+    if not url or not key:
+        raise HTTPException(
+            status_code=500,
+            detail="Central wallet connection is missing"
+        )
+
+    headers = kwargs.pop("headers", {})
+    headers.update({
+        "apikey": key,
+        "Authorization": f"Bearer {key}"
+    })
+
+    response = await http_client.request(
+        method,
+        f"{url.rstrip('/')}/rest/v1/{path}",
+        headers=headers,
+        **kwargs
+    )
+
+    if response.status_code >= 400:
+        raise HTTPException(
+            status_code=502,
+            detail="Central wallet request failed"
+        )
+
+    if not response.text:
+        return None
+
+    return response.json()
+
+async def get_verified_wallet_player(
+    x_telegram_init_data: str = Header(default="")
+):
+    telegram_user = await verify_telegram_user(
+        x_telegram_init_data
+    )
+
+    telegram_id = telegram_user["id"]
+
+    players = await wallet_request(
+        "GET",
+        "wallet_players",
+        params={
+            "select": "id,telegram_id,telegram_name,is_blocked",
+            "telegram_id": f"eq.{telegram_id}",
+            "limit": "1"
+        }
+    )
+
+    if not players:
+        raise HTTPException(
+            status_code=403,
+            detail="Register with Buna Game Zone first"
+        )
+
+    player = players[0]
+
+    if player.get("is_blocked"):
+        raise HTTPException(
+            status_code=403,
+            detail="Your Buna Game Zone account is blocked"
+        )
+
+    accounts = await wallet_request(
+        "GET",
+        "wallet_accounts",
+        params={
+            "select": "id,main_balance,bonus_balance",
+            "player_id": f"eq.{player['id']}",
+            "limit": "1"
+        }
+    )
+
+    if not accounts:
+        raise HTTPException(
+            status_code=404,
+            detail="Wallet account not found"
+        )
+
+    return {
+        "telegram_id": telegram_id,
+        "player": player,
+        "account": accounts[0]
+    }
+
 
 # REQUEST MODELS
 
@@ -159,52 +314,68 @@ async def database_test():
 
 # REGISTER PLAYER
 
+
 @app.post("/api/player/register")
-async def register_player(data: PlayerRequest):
-    player = await supabase_request(
-        "POST",
+async def register_player(
+    data: PlayerRequest,
+    wallet: dict = Depends(get_verified_wallet_player)
+):
+    telegram_id = wallet["telegram_id"]
+    wallet_player_id = wallet["player"]["id"]
+
+    existing = await supabase_request(
+        "GET",
         "players",
-        params={"on_conflict": "player_code"},
-        headers={
-            "Prefer": "resolution=merge-duplicates,return=representation"
-        },
-        json={
-            "player_code": data.player_code,
-            "display_name": data.display_name.strip() or "Player"
+        params={
+            "select": "*",
+            "telegram_id": f"eq.{telegram_id}",
+            "limit": "1"
         }
     )
 
+    if existing:
+        player = existing[0]
+    else:
+        player_name = (
+            wallet["player"].get("telegram_name") or "Player"
+        )
+
+        created = await supabase_request(
+            "POST",
+            "players",
+            headers={"Prefer": "return=representation"},
+            json={
+                "player_code": data.player_code,
+                "display_name": player_name,
+                "telegram_id": telegram_id,
+                "wallet_player_id": wallet_player_id
+            }
+        )
+
+        player = created[0] if created else None
+
     return {
         "success": True,
-        "player": player[0] if player else None
+        "player": player
     }
+
 
 
 # GET PLAYER BALANCE
 
 @app.get("/api/player/balance")
-async def player_balance(player_code: str):
-    rows = await supabase_request(
-        "GET",
-        "players",
-        params={
-            "select": "player_code,display_name,demo_balance",
-            "player_code": f"eq.{player_code}",
-            "limit": "1"
-        }
-    )
-
-    if not rows:
-        raise HTTPException(
-            status_code=404,
-            detail="Player not found"
-        )
+async def player_balance(
+    wallet: dict = Depends(get_verified_wallet_player)
+):
+    account = wallet["account"]
+    player = wallet["player"]
 
     return {
         "success": True,
-        "balance": rows[0]["demo_balance"],
-        "display_name": rows[0]["display_name"]
+        "balance": account["main_balance"],
+        "display_name": player.get("telegram_name") or "Player"
     }
+
 
 
 # GET CURRENT ROUND
