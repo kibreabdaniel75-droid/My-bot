@@ -55,7 +55,6 @@ def get_supabase_settings():
     return url.rstrip("/"), key
 
 
-
 async def supabase_request(method, path, **kwargs):
     url, key = get_supabase_settings()
 
@@ -73,17 +72,22 @@ async def supabase_request(method, path, **kwargs):
     )
 
     if response.status_code >= 400:
-    print("SUPABASE ERROR:", response.status_code, response.text[:500])
+        print(
+            "SUPABASE ERROR:",
+            response.status_code,
+            response.text[:500]
+        )
 
-    raise HTTPException(
-        status_code=400,
-        detail=response.text[:500]
-    )
+        raise HTTPException(
+            status_code=400,
+            detail=response.text[:500]
+        )
 
     if not response.text:
         return None
 
     return response.json()
+
 
 
 
