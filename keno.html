@@ -1629,9 +1629,11 @@ async function placeBet() {
 
         updateHeaderInfo();
 
-        await loadPlayerBalance();
-        await loadTicketsForFilter();
-        await updateTicketCounters();
+        await Promise.all([
+    loadPlayerBalance(),
+    loadTicketsForFilter(),
+    updateTicketCounters()
+]);
 
         betButton.textContent = "BET";
         betButton.disabled = false;
