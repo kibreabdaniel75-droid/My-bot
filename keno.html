@@ -1564,8 +1564,8 @@ function maxBet() {
 
 /* PLACE TICKET */
 
-async function placeBet() {
 
+async function placeBet() {
     if (roundDrawing) return;
 
     if (!playerReady) {
@@ -1579,7 +1579,7 @@ async function placeBet() {
     }
 
     if (currentBet < 2) {
-        alert("Minimum bet is 2 points.");
+        alert("Minimum bet is 2 ETB.");
         return;
     }
 
@@ -1589,36 +1589,38 @@ async function placeBet() {
     }
 
     const betButton = document.getElementById("betButton");
-
     const chosenNumbers = Array.from(selectedNumbers);
     const chosenBet = currentBet;
+
+    let requestId = localStorage.getItem("bunaKenoPendingBet");
+
+    if (!requestId) {
+        requestId = crypto.randomUUID();
+        localStorage.setItem("bunaKenoPendingBet", requestId);
+    }
 
     betButton.disabled = true;
     betButton.textContent = "PLEASE WAIT...";
 
     try {
-
         const data = await apiRequest("/api/tickets/place", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                player_code: playerCode,
-                display_name: playerName,
+                request_id: requestId,
                 numbers: chosenNumbers,
                 bet_amount: chosenBet
             })
         });
 
-        // Save ticket locally immediately
-        tickets.push({
-            id: data.ticket_number,
-            amount: data.bet_amount,
-            numbers: chosenNumbers
-        });
+        if (!data.success) {
+            throw new Error("Ticket was not confirmed.");
+        }
 
-        // Clear selected numbers
+        localStorage.removeItem("bunaKenoPendingBet");
+
         selectedNumbers.clear();
 
         document.querySelectorAll(".number-btn").forEach(button => {
@@ -1627,26 +1629,21 @@ async function placeBet() {
 
         updateHeaderInfo();
 
-        // Update balance without another server request
-        document.getElementById("walletBalance").textContent =
-            data.demo_balance + " POINTS";
+        await loadPlayerBalance();
+        await loadTicketsForFilter();
+        await updateTicketCounters();
 
-        // Restore button immediately
         betButton.textContent = "BET";
         betButton.disabled = false;
 
-        // Refresh ticket display in background
-        loadTicketsForFilter();
-updateTicketCounters();
-
     } catch (error) {
-
-        alert("Ticket failed: " + error.message);
+        alert("Ticket status: " + error.message);
 
         betButton.textContent = "BET";
         betButton.disabled = false;
     }
 }
+
 
 /* DISPLAY MAIN GAME TICKETS */
 function renderTickets() {
