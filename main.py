@@ -77,12 +77,17 @@ async def supabase_request(method, path, **kwargs):
         "Authorization": f"Bearer {key}"
     })
 
+    started = time.perf_counter()
+
     response = await http_client.request(
         method,
         f"{url}/rest/v1/{path}",
         headers=headers,
         **kwargs
     )
+
+    elapsed = time.perf_counter() - started
+    print(f"KENO DB TIME: {method} {path} = {elapsed:.3f}s")
 
     if response.status_code >= 400:
         print(
