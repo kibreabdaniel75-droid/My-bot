@@ -262,11 +262,11 @@ class PlayerRequest(BaseModel):
     display_name: str = Field(default="Player", max_length=40)
 
 
+
 class TicketRequest(BaseModel):
-    player_code: str = Field(min_length=16, max_length=100)
-    display_name: str = Field(default="Player", max_length=40)
     numbers: List[int] = Field(min_length=1, max_length=10)
     bet_amount: int = Field(ge=2)
+    request_id: str = Field(min_length=16, max_length=100)
 
 
 # BASIC ROUTES
@@ -452,21 +452,148 @@ async def current_round():
 
 # PLACE TICKET
 
-@app.post("/api/tickets/place")
-async def place_ticket(data: TicketRequest):
 
-    result = await supabase_request(
-        "POST",
-        "rpc/place_demo_ticket",
-        json={
-            "p_player_code": data.player_code,
-            "p_display_name": data.display_name,
-            "p_numbers": data.numbers,
-            "p_bet_amount": data.bet_amount
+@app.post("/api/tickets/place")
+async def place_ticket(
+    data: TicketRequest,
+    wallet: dict = Depends(get_verified_wallet_player)
+):
+    telegram_id = wallet["telegram_id"]
+    wallet_player_id = wallet["player"]["id"]
+    player_name = wallet["player"].get("telegram_name") or "Player"
+
+    # Find the existing KENO player linked to this Telegram account
+    players = await supabase_request(
+        "GET",
+        "players",
+        params={
+            "select": "id,player_code,telegram_id,wallet_player_id",
+            "telegram_id": f"eq.{telegram_id}",
+            "limit": "1"
         }
     )
 
-    return result
+    if not players:
+        raise HTTPException(
+            status_code=404,
+            detail="KENO player registration not found"
+        )
+
+    player = players[0]
+
+    if str(player["wallet_player_id"]) != str(wallet_player_id):
+        raise HTTPException(
+            status_code=403,
+            detail="Wallet identity mismatch"
+        )
+
+    wallet_reference = f"keno_bet:{telegram_id}:{data.request_id}"
+    refund_reference = f"keno_refund:{telegram_id}:{data.request_id}"
+
+    # Check whether this request already created a ticket
+    existing = await supabase_request(
+        "GET",
+        "tickets",
+        params={
+            "select": "id,ticket_number,bet_amount,numbers,wallet_reference",
+            "wallet_reference": f"eq.{wallet_reference}",
+            "limit": "1"
+        }
+    )
+
+    if existing:
+        return {
+            "success": True,
+            "duplicate": True,
+            "ticket_id": existing[0]["id"],
+            "ticket_number": existing[0]["ticket_number"],
+            "bet_amount": existing[0]["bet_amount"],
+            "numbers": existing[0]["numbers"]
+        }
+
+    # Deduct from central Main Balance
+    await wallet_request(
+        "POST",
+        "rpc/keno_debit_main_balance",
+        json={
+            "p_player_id": wallet_player_id,
+            "p_amount": data.bet_amount,
+            "p_reference": wallet_reference,
+            "p_description": "Buna KENO bet"
+        }
+    )
+
+    # Create the KENO ticket
+    try:
+        result = await supabase_request(
+            "POST",
+            "rpc/place_wallet_ticket",
+            json={
+                "p_player_code": player["player_code"],
+                "p_display_name": player_name,
+                "p_telegram_id": telegram_id,
+                "p_wallet_player_id": wallet_player_id,
+                "p_numbers": data.numbers,
+                "p_bet_amount": data.bet_amount,
+                "p_wallet_reference": wallet_reference
+            }
+        )
+
+    except Exception as error:
+        # Check whether the ticket was actually created
+        # before considering a refund.
+        try:
+            existing = await supabase_request(
+                "GET",
+                "tickets",
+                params={
+                    "select": "id,wallet_reference",
+                    "wallet_reference": f"eq.{wallet_reference}",
+                    "limit": "1"
+                }
+            )
+        except Exception:
+            raise HTTPException(
+                status_code=503,
+                detail="Bet status is uncertain. Please contact support before retrying."
+            )
+
+        if not existing:
+            await wallet_request(
+                "POST",
+                "rpc/keno_refund_main_balance",
+                json={
+                    "p_player_id": wallet_player_id,
+                    "p_amount": data.bet_amount,
+                    "p_original_reference": wallet_reference,
+                    "p_refund_reference": refund_reference
+                }
+            )
+
+        raise HTTPException(
+            status_code=400,
+            detail="Unable to create ticket. Check your ticket history."
+        )
+
+    # Read the updated central balance
+    accounts = await wallet_request(
+        "GET",
+        "wallet_accounts",
+        params={
+            "select": "main_balance",
+            "player_id": f"eq.{wallet_player_id}",
+            "limit": "1"
+        }
+    )
+
+    return {
+        "success": True,
+        "ticket": result,
+        "ticket_number": result.get("ticket_number") if isinstance(result, dict) else None,
+        "bet_amount": data.bet_amount,
+        "balance": accounts[0]["main_balance"] if accounts else None
+    }
+
 
 
 # GET ALL TICKETS OR ONE PLAYER'S TICKETS
