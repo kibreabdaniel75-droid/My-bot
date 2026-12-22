@@ -18,16 +18,29 @@ from fastapi import Header, Depends
 app = FastAPI(title="Buna KENO API")
 http_client = None
 
-
 @app.on_event("startup")
 async def startup_event():
     global http_client
-    http_client = httpx.AsyncClient(timeout=20.0)
+
+    http_client = httpx.AsyncClient(
+        timeout=httpx.Timeout(
+            connect=10.0,
+            read=20.0,
+            write=10.0,
+            pool=10.0
+        ),
+        limits=httpx.Limits(
+            max_connections=50,
+            max_keepalive_connections=20,
+            keepalive_expiry=30.0
+        )
+    )
 
 
 @app.on_event("shutdown")
 async def shutdown_event():
     global http_client
+
     if http_client:
         await http_client.aclose()
         http_client = None
