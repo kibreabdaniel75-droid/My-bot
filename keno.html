@@ -1109,14 +1109,10 @@ async function changeTicketFilter(filter, button) {
     await loadTicketsForFilter();
 }
 
-async function updateTicketCounters() {
+async function updateTicketCounters(mineTickets = []) {
     try {
-        const [allData, mineData, summaryData] = await Promise.all([
+        const [allData, summaryData] = await Promise.all([
             apiRequest("/api/tickets?scope=all"),
-            apiRequest(
-                "/api/tickets?scope=mine&player_code=" +
-                encodeURIComponent(playerCode)
-            ),
             apiRequest(
                 "/api/tickets/summary?player_code=" +
                 encodeURIComponent(playerCode)
@@ -1124,7 +1120,7 @@ async function updateTicketCounters() {
         ]);
 
         const allCount = (allData.tickets || []).length;
-        const myCount = (mineData.tickets || []).length;
+        const myCount = mineTickets.length;
         const myBet = summaryData.total_bet || 0;
 
         document.getElementById("allTicketCount").textContent = allCount;
@@ -1165,7 +1161,7 @@ async function loadTicketsForFilter() {
         if (ticketData.length === 0) {
             container.innerHTML =
                 '<p class="empty-tickets">Your tickets will appear here.</p>';
-            return;
+            return ticketData;
         }
 
         ticketData.forEach(ticket => {
@@ -1185,13 +1181,17 @@ async function loadTicketsForFilter() {
             container.appendChild(card);
         });
 
+        return ticketData;
+
     } catch (error) {
         console.error("My tickets loading:", error);
 
         container.innerHTML =
             '<p class="empty-tickets">Unable to load tickets.</p>';
+
+        return [];
     }
-}
+                }
 
 
 /* PERSONAL HISTORY */
@@ -1566,7 +1566,6 @@ function maxBet() {
 
 /* PLACE TICKET */
 
-
 async function placeBet() {
     if (roundDrawing) return;
 
@@ -1632,17 +1631,19 @@ async function placeBet() {
         updateHeaderInfo();
 
         if (data.balance !== null && data.balance !== undefined) {
-    document.getElementById("walletBalance").textContent =
-        Number(data.balance).toFixed(2) + " ETB";
-}
-
-await Promise.all([
-    loadTicketsForFilter(),
-    updateTicketCounters()
-]);
+            document.getElementById("walletBalance").textContent =
+                Number(data.balance).toFixed(2) + " ETB";
+        }
 
         betButton.textContent = "BET";
         betButton.disabled = false;
+
+      // Refresh tickets first, then update counters.
+loadTicketsForFilter()
+    .then(mineTickets => updateTicketCounters(mineTickets))
+    .catch(error => {
+        console.error("Ticket refresh:", error);
+    }); 
 
     } catch (error) {
         alert("Ticket status: " + error.message);
@@ -1651,6 +1652,8 @@ await Promise.all([
         betButton.disabled = false;
     }
 }
+
+
 
 
 /* DISPLAY MAIN GAME TICKETS */
