@@ -1631,8 +1631,12 @@ async function placeBet() {
 
         updateHeaderInfo();
 
-        await Promise.all([
-    loadPlayerBalance(),
+        if (data.balance !== null && data.balance !== undefined) {
+    document.getElementById("walletBalance").textContent =
+        Number(data.balance).toFixed(2) + " ETB";
+}
+
+await Promise.all([
     loadTicketsForFilter(),
     updateTicketCounters()
 ]);
