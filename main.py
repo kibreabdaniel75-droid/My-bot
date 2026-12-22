@@ -182,7 +182,6 @@ async def verify_telegram_user(init_data: str):
             detail="Telegram verification failed. Reopen the game."
         )
 
-
 async def wallet_request(method, path, **kwargs):
     url = os.getenv("WALLET_SUPABASE_URL")
     key = os.getenv("WALLET_SUPABASE_SECRET_KEY")
@@ -199,11 +198,19 @@ async def wallet_request(method, path, **kwargs):
         "Authorization": f"Bearer {key}"
     })
 
+    started = time.perf_counter()
+
     response = await http_client.request(
         method,
         f"{url.rstrip('/')}/rest/v1/{path}",
         headers=headers,
         **kwargs
+    )
+
+    elapsed = time.perf_counter() - started
+
+    print(
+        f"WALLET TIME: {method} {path} = {elapsed:.3f}s"
     )
 
     if response.status_code >= 400:
@@ -219,6 +226,7 @@ async def wallet_request(method, path, **kwargs):
         return None
 
     return response.json()
+ 
 
 async def get_verified_wallet_player(
     x_telegram_init_data: str = Header(default="")
