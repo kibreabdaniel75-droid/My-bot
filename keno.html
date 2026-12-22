@@ -1075,9 +1075,11 @@ async function initializePlayer() {
 
         document.getElementById("betButton").disabled = false;
 
-        await loadPlayerBalance();
-await loadTicketsForFilter();
-await updateTicketCounters();
+        await Promise.all([
+            loadPlayerBalance(),
+            loadTicketsForFilter(),
+            updateTicketCounters()
+        ]);
 
     } catch (error) {
         console.error("Player initialization:", error);
