@@ -189,6 +189,9 @@ async def wallet_request(method, path, **kwargs):
     )
 
     if response.status_code >= 400:
+        print("WALLET ERROR STATUS:", response.status_code)
+        print("WALLET ERROR BODY:", response.text[:1000])
+
         raise HTTPException(
             status_code=502,
             detail="Central wallet request failed"
