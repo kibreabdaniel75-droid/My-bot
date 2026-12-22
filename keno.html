@@ -1085,14 +1085,14 @@ await updateTicketCounters();
     }
 }
 
+
 async function loadPlayerBalance() {
     const data = await apiRequest(
-        "/api/player/balance?player_code=" +
-        encodeURIComponent(playerCode)
+        "/api/player/balance"
     );
 
     document.getElementById("walletBalance").textContent =
-        data.balance + " POINTS";
+        Number(data.balance).toFixed(2) + " ETB";
 }
 
 async function changeTicketFilter(filter, button) {
